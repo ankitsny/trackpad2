@@ -1,6 +1,6 @@
 import AppKit
 import XCTest
-@testable import Tracky
+@testable import Trackpad2
 
 final class PadGeometryTests: XCTestCase {
     let geometry = PadGeometry(layout: Layout(name: "Test", bundleID: nil,

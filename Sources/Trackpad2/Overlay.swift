@@ -439,7 +439,7 @@ private struct TabCarousel: View {
             case .loading:
                 ProgressView().controlSize(.small)
             case .needsPermission:
-                message("lock.fill", "Tap to let Tracky see \(browser.appName)'s tabs",
+                message("lock.fill", "Tap to let Trackpad2 see \(browser.appName)'s tabs",
                         "macOS asks once for each browser")
             case .failed:
                 message("exclamationmark.triangle.fill", "Couldn't read \(browser.appName)'s tabs", nil)
@@ -515,7 +515,7 @@ private struct TabCarousel: View {
 
 private struct TabCard: View {
     let tab: BrowserTab
-    /// A capture of the page, if this tab has been on screen since Tracky started.
+    /// A capture of the page, if this tab has been on screen since Trackpad2 started.
     let snapshot: NSImage?
     /// The site's icon, shown on cards without a preview.
     let favicon: NSImage?
@@ -628,7 +628,7 @@ private struct NowPlayingView: View {
             case .nothing:
                 message("music.note", "Nothing playing", "Tap Play, or start something in \(player.appName)")
             case .needsPermission:
-                message("lock.fill", "Tap to let Tracky see what \(player.appName) is playing", "macOS asks once")
+                message("lock.fill", "Tap to let Trackpad2 see what \(player.appName) is playing", "macOS asks once")
             case .failed:
                 message("exclamationmark.triangle", "Couldn't reach \(player.appName)", "Is it open?")
             }

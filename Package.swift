@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "Tracky",
+    name: "Trackpad2",
     platforms: [.macOS(.v14)],
     targets: [
         // C bridge to Apple's private MultitouchSupport.framework (loaded at runtime).
         .target(name: "MTShim"),
-        .executableTarget(name: "Tracky", dependencies: ["MTShim"]),
-        .testTarget(name: "TrackyTests", dependencies: ["Tracky"]),
+        .executableTarget(name: "Trackpad2", dependencies: ["MTShim"]),
+        .testTarget(name: "Trackpad2Tests", dependencies: ["Trackpad2"]),
     ]
 )

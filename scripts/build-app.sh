@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds a release Tracky.app, Tracky.zip and Tracky.dmg into ./dist.
+# Builds a release Trackpad2.app, Trackpad2.zip and Trackpad2.dmg into ./dist.
 #
 # Signing, in order of preference:
 #   SIGN_P12 + SIGN_P12_PASSWORD  a .p12 code-signing certificate (what CI uses). Imported into a temporary keychain.
@@ -11,15 +11,15 @@ set -eu
 cd "$(dirname "$0")/.."
 
 VERSION="${VERSION:-0.0.0-dev}"
-APP="dist/Tracky.app"
+APP="dist/Trackpad2.app"
 
 swift build -c release --arch arm64 --arch x86_64
-BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/Tracky"
+BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/Trackpad2"
 
 rm -rf dist
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN" "$APP/Contents/MacOS/Tracky"
-cp Resources/Tracky.icns "$APP/Contents/Resources/Tracky.icns"
+cp "$BIN" "$APP/Contents/MacOS/Trackpad2"
+cp Resources/Trackpad2.icns "$APP/Contents/Resources/Trackpad2.icns"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -27,17 +27,17 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key><string>app.tracky.Tracky</string>
-    <key>CFBundleName</key><string>Tracky</string>
-    <key>CFBundleDisplayName</key><string>Tracky</string>
-    <key>CFBundleExecutable</key><string>Tracky</string>
+    <key>CFBundleName</key><string>Trackpad2</string>
+    <key>CFBundleDisplayName</key><string>Trackpad2</string>
+    <key>CFBundleExecutable</key><string>Trackpad2</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleIconFile</key><string>Tracky</string>
+    <key>CFBundleIconFile</key><string>Trackpad2</string>
     <key>CFBundleShortVersionString</key><string>$VERSION</string>
     <key>CFBundleVersion</key><string>$VERSION</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSUIElement</key><true/>
     <key>NSAppleEventsUsageDescription</key>
-    <string>Tracky reads and switches your browser tabs, and controls Music and Spotify, from the trackpad pad.</string>
+    <string>Trackpad2 reads and switches your browser tabs, and controls Music and Spotify, from the trackpad pad.</string>
 </dict>
 </plist>
 PLIST
@@ -69,12 +69,12 @@ if [ -n "${SIGN_P12:-}" ]; then
 fi
 
 codesign --force --options runtime --timestamp=none \
-    --entitlements Resources/Tracky.entitlements \
+    --entitlements Resources/Trackpad2.entitlements \
     ${KEYCHAIN:+--keychain "$KEYCHAIN"} \
     --sign "$IDENTITY" "$APP"
 codesign --verify --strict "$APP"
 codesign -d -r- "$APP" 2>&1 | sed -n 's/^designated => /Designated requirement: /p'
 
-ditto -c -k --keepParent "$APP" dist/Tracky.zip
-hdiutil create -quiet -volname Tracky -srcfolder "$APP" -ov -format UDZO dist/Tracky.dmg
-echo "Built $APP, dist/Tracky.zip, dist/Tracky.dmg ($VERSION)"
+ditto -c -k --keepParent "$APP" dist/Trackpad2.zip
+hdiutil create -quiet -volname Trackpad2 -srcfolder "$APP" -ov -format UDZO dist/Trackpad2.dmg
+echo "Built $APP, dist/Trackpad2.zip, dist/Trackpad2.dmg ($VERSION)"

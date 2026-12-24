@@ -1,4 +1,4 @@
-// Draws Resources/Tracky.icns: a trackpad glyph on the pad's amber–violet–blue gradient.
+// Draws Resources/Trackpad2.icns: a trackpad glyph on the pad's amber–violet–blue gradient.
 // Run: swift scripts/make-icon.swift
 import AppKit
 
@@ -63,7 +63,7 @@ func draw(_ px: Int) -> Data {
 }
 
 let root = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : ".")
-let set = FileManager.default.temporaryDirectory.appendingPathComponent("Tracky-\(UUID()).iconset")
+let set = FileManager.default.temporaryDirectory.appendingPathComponent("Trackpad2-\(UUID()).iconset")
 try FileManager.default.createDirectory(at: set, withIntermediateDirectories: true)
 for size in [16, 32, 128, 256, 512] {
     try draw(size).write(to: set.appendingPathComponent("icon_\(size)x\(size).png"))
@@ -72,7 +72,7 @@ for size in [16, 32, 128, 256, 512] {
 try draw(512).write(to: root.appendingPathComponent("docs/media/icon.png"))
 let p = Process()
 p.executableURL = URL(fileURLWithPath: "/usr/bin/iconutil")
-p.arguments = ["-c", "icns", set.path, "-o", root.appendingPathComponent("Resources/Tracky.icns").path]
+p.arguments = ["-c", "icns", set.path, "-o", root.appendingPathComponent("Resources/Trackpad2.icns").path]
 try p.run(); p.waitUntilExit()
 try? FileManager.default.removeItem(at: set)
-print(p.terminationStatus == 0 ? "wrote Resources/Tracky.icns" : "iconutil failed")
+print(p.terminationStatus == 0 ? "wrote Resources/Trackpad2.icns" : "iconutil failed")

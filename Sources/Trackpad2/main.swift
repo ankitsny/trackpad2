@@ -89,7 +89,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setUpStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        statusItem.button?.image = NSImage(systemSymbolName: "hand.point.up.left", accessibilityDescription: "Tracky")
+        statusItem.button?.image = NSImage(systemSymbolName: "hand.point.up.left", accessibilityDescription: "Trackpad2")
         rebuildMenu()
     }
 
@@ -102,7 +102,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             menu.addItem(item("Open Privacy & Security…", #selector(openPrivacySettings)))
         }
         if case .available(let release) = updater.state {
-            menu.addItem(item("Install Tracky \(release.version)…", #selector(installUpdate)))
+            menu.addItem(item("Install Trackpad2 \(release.version)…", #selector(installUpdate)))
         }
         menu.addItem(.separator())
         menu.addItem(item("Settings…", #selector(showSettings), key: ","))
@@ -112,8 +112,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(item("Check for Updates…", #selector(checkForUpdates)))
         menu.addItem(item("Welcome & Permissions…", #selector(showOnboarding)))
         menu.addItem(.separator())
-        menu.addItem(item("About Tracky \(Updater.currentVersion)", #selector(openWebsite)))
-        menu.addItem(NSMenuItem(title: "Quit Tracky", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.addItem(item("About Trackpad2 \(Updater.currentVersion)", #selector(openWebsite)))
+        menu.addItem(NSMenuItem(title: "Quit Trackpad2", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         statusItem.menu = menu
     }
 
@@ -124,13 +124,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func showSettings() {
-        windows.show("settings", title: "Tracky Settings", size: NSSize(width: 720, height: 560)) {
+        windows.show("settings", title: "Trackpad2 Settings", size: NSSize(width: 720, height: 560)) {
             SettingsView(settings: settings, store: store, updater: updater)
         }
     }
 
     @objc private func showOnboarding() {
-        windows.show("onboarding", title: "Welcome to Tracky", size: NSSize(width: 520, height: 420)) {
+        windows.show("onboarding", title: "Welcome to Trackpad2", size: NSSize(width: 520, height: 420)) {
             OnboardingView(settings: settings) { [weak self] in
                 self?.settings.onboarded = true
                 self?.windows.close("onboarding")
@@ -158,7 +158,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func openWebsite() {
-        NSWorkspace.shared.open(URL(string: "https://ankitsny.github.io/tracky/")!)
+        NSWorkspace.shared.open(URL(string: "https://ankitsny.github.io/trackpad2/")!)
     }
 
     private func disabled(_ title: String) -> NSMenuItem {
@@ -174,7 +174,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func fail(_ message: String) {
         log.error("\(message, privacy: .public)")
         let alert = NSAlert()
-        alert.messageText = "Tracky can't start"
+        alert.messageText = "Trackpad2 can't start"
         alert.informativeText = message
         alert.runModal()
         NSApp.terminate(nil)

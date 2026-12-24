@@ -15,7 +15,7 @@ final class Favicons {
               let url = URL(string: "https://\(host)/favicon.ico") else { return }
         requested.insert(host)
         var request = URLRequest(url: url, timeoutInterval: 4)
-        request.setValue("Tracky", forHTTPHeaderField: "User-Agent")
+        request.setValue("Trackpad2", forHTTPHeaderField: "User-Agent")
         URLSession.shared.dataTask(with: request) { [weak self] data, response, _ in
             guard let data, data.count < 512_000, (response as? HTTPURLResponse)?.statusCode == 200,
                   let image = NSImage(data: data), image.isValid else { return }

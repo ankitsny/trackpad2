@@ -1,11 +1,11 @@
 import XCTest
-@testable import Tracky
+@testable import Trackpad2
 
 /// A physical click acts on what is under the finger now, not where the touch began.
 final class ClickTests: XCTestCase {
     /// Buttons that do nothing when pressed (opening an app that doesn't exist).
     private let layout = Layout(name: "Test", bundleID: nil, buttons: (0..<3).map {
-        PadButton(title: "B\($0)", symbol: "circle", action: .openApp(path: "/nonexistent/Tracky-test-\($0).app"))
+        PadButton(title: "B\($0)", symbol: "circle", action: .openApp(path: "/nonexistent/Trackpad2-test-\($0).app"))
     })
 
     private func touch(_ x: Float, _ y: Float) -> [Touch] { [Touch(id: 1, x: x, y: y)] }

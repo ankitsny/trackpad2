@@ -50,5 +50,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.value }}
         run: |
-          gh release create "v$VERSION" dist/Tracky.zip dist/Tracky.dmg \
-            --title "Tracky $VERSION" --generate-notes --target "$GITHUB_SHA"
+          gh release create "v$VERSION" dist/Trackpad2.zip dist/Trackpad2.dmg \
+            --title "Trackpad2 $VERSION" --generate-notes --target "$GITHUB_SHA"

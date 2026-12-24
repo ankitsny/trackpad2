@@ -1,10 +1,10 @@
-# Tracky
+# Trackpad2
 
 **Hold Right ⌘ and your Mac's trackpad becomes a control pad. Let go and it's a normal trackpad again.**
 
-![Tracky in a browser: a Cover Flow of open tabs between brightness and volume wheels](docs/media/browser.png)
+![Trackpad2 in a browser: a Cover Flow of open tabs between brightness and volume wheels](docs/media/browser.png)
 
-[Website](https://ankitsny.github.io/tracky/) · [Download](https://github.com/ankitsny/tracky/releases/latest) · macOS 14 or later
+[Website](https://ankitsny.github.io/trackpad2/) · [Download](https://github.com/ankitsny/trackpad2/releases/latest) · macOS 14 or later
 
 ## What it does
 
@@ -46,34 +46,34 @@ Open **Settings…** from the menu bar icon.
 - **Haptics:** Off, Light, Medium or Strong.
 - **Hints:** labels on the pad the first few times you open it.
 - **Launch at login** and **automatic updates**.
-- **Layouts:** change any app's buttons, add a layout for any app, and reset to the built-in ones. Buttons can send a keyboard shortcut, play/pause and track keys, type text, open an app, file, folder or link, run a shortcut from the Shortcuts app, or run AppleScript. Export layouts to a `.json` file and import them on another Mac. Before importing a file with AppleScript, app or Shortcuts buttons, Tracky asks you to confirm.
+- **Layouts:** change any app's buttons, add a layout for any app, and reset to the built-in ones. Buttons can send a keyboard shortcut, play/pause and track keys, type text, open an app, file, folder or link, run a shortcut from the Shortcuts app, or run AppleScript. Export layouts to a `.json` file and import them on another Mac. Before importing a file with AppleScript, app or Shortcuts buttons, Trackpad2 asks you to confirm.
 
-![Tracky settings](docs/media/settings.png)
+![Trackpad2 settings](docs/media/settings.png)
 
 ## Install
 
 **One line** (installs or updates in `/Applications`):
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ankitsny/tracky/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/ankitsny/trackpad2/main/scripts/install.sh | sh
 ```
 
-**Or by hand:** download `Tracky.dmg` from the [latest release](https://github.com/ankitsny/tracky/releases/latest) and drag Tracky into Applications.
+**Or by hand:** download `Trackpad2.dmg` from the [latest release](https://github.com/ankitsny/trackpad2/releases/latest) and drag Trackpad2 into Applications.
 
 ### The first time you open it
 
-Tracky is signed with its own certificate rather than an Apple Developer ID, so macOS doesn't recognize the developer. The first time only:
+Trackpad2 is signed with its own certificate rather than an Apple Developer ID, so macOS doesn't recognize the developer. The first time only:
 
-1. Right-click **Tracky** in Applications and choose **Open**, then click **Open** again.
-   On macOS 15 and later, if there's no Open button: open **System Settings › Privacy & Security**, scroll down, and click **Open Anyway** next to Tracky.
+1. Right-click **Trackpad2** in Applications and choose **Open**, then click **Open** again.
+   On macOS 15 and later, if there's no Open button: open **System Settings › Privacy & Security**, scroll down, and click **Open Anyway** next to Trackpad2.
    The one-line installer skips this step, because files downloaded with `curl` aren't quarantined.
-2. The **Welcome** window lists each permission with a live checkmark and a button that opens the right settings page. Give Tracky permission to watch the trackpad and keyboard. In **System Settings › Privacy & Security**, turn on Tracky under:
+2. The **Welcome** window lists each permission with a live checkmark and a button that opens the right settings page. Give Trackpad2 permission to watch the trackpad and keyboard. In **System Settings › Privacy & Security**, turn on Trackpad2 under:
    - **System & App Protection Override** on macOS 27.3 and later
    - **Device Control and Data Access** on macOS 27.0 to 27.2
    - **Accessibility** on macOS 14 to 26
 3. Optional, for tabs and now playing:
-   - Click **OK** when macOS asks whether Tracky may control your browser, Music or Spotify. That lets Tracky read and switch tabs and show the current song.
-   - Turn on **Screen Recording** for Tracky to see page previews on the tab cards. Without it, each card shows the site's icon. Previews stay in memory and are never saved.
+   - Click **OK** when macOS asks whether Trackpad2 may control your browser, Music or Spotify. That lets Trackpad2 read and switch tabs and show the current song.
+   - Turn on **Screen Recording** for Trackpad2 to see page previews on the tab cards. Without it, each card shows the site's icon. Previews stay in memory and are never saved.
 
 A pointing-hand icon appears in the menu bar, with Settings, Launch at Login, Check for Updates and Quit. You can reopen the Welcome window from there.
 
@@ -81,11 +81,11 @@ A pointing-hand icon appears in the menu bar, with Settings, Launch at Login, Ch
 
 Every release is signed with the same certificate, so macOS treats each new version as the same app. Accessibility, Screen Recording and Automation stay granted when you update.
 
-Tracky checks GitHub once a day and offers new versions in the menu and in Settings. It installs an update only if the download is signed with the same certificate as the running app, then relaunches. You can also run the one-line installer again, or turn off update checks in Settings.
+Trackpad2 checks GitHub once a day and offers new versions in the menu and in Settings. It installs an update only if the download is signed with the same certificate as the running app, then relaunches. You can also run the one-line installer again, or turn off update checks in Settings.
 
 ## Privacy
 
-Tracky has no account and no analytics. It only goes online to check GitHub for updates and to fetch site icons (`https://<site>/favicon.ico`, public sites only) for tab cards. Touches, page previews and icons stay in memory and are never written to disk. Settings are stored in `~/Library/Preferences/app.tracky.Tracky.plist` and layouts in `~/Library/Application Support/Tracky/layouts.json`.
+Trackpad2 has no account and no analytics. It only goes online to check GitHub for updates and to fetch site icons (`https://<site>/favicon.ico`, public sites only) for tab cards. Touches, page previews and icons stay in memory and are never written to disk. Settings are stored in `~/Library/Preferences/app.tracky.Tracky.plist` and layouts in `~/Library/Application Support/Trackpad2/layouts.json`.
 
 ## Build from source
 
@@ -93,10 +93,10 @@ Needs Xcode 16 or later.
 
 ```sh
 swift test                 # unit tests
-swift run Tracky           # run without packaging
-./scripts/build-app.sh     # dist/Tracky.app, Tracky.zip, Tracky.dmg (ad-hoc signed)
+swift run Trackpad2           # run without packaging
+./scripts/build-app.sh     # dist/Trackpad2.app, Trackpad2.zip, Trackpad2.dmg (ad-hoc signed)
 ./scripts/docs-media.sh    # regenerate the screenshots and videos in docs/media (needs ffmpeg)
-swift scripts/make-icon.swift .   # redraw Resources/Tracky.icns
+swift scripts/make-icon.swift .   # redraw Resources/Trackpad2.icns
 ```
 
 A locally built app is ad-hoc signed, so macOS asks for permissions again after every rebuild. Set `SIGN_IDENTITY`, or `SIGN_P12` with `SIGN_P12_PASSWORD`, to sign with a stable certificate.
@@ -110,7 +110,7 @@ A locally built app is ad-hoc signed, so macOS asks for permissions again after 
 - **External brightness:** DDC/CI over IOKit's `IOAVService`, on Apple silicon. Monitors that don't support DDC, and most docks and DisplayLink adapters, are skipped.
 - **Updates:** the GitHub Releases API; downloads are checked against the app's own code-signing requirement before they replace it.
 
-Private frameworks can change in any macOS update. That's also why Tracky can't be on the Mac App Store.
+Private frameworks can change in any macOS update. That's also why Trackpad2 can't be on the Mac App Store.
 
 ## Releasing
 
@@ -118,6 +118,6 @@ Push a tag (`git tag v0.2.0 && git push --tags`), or run the **Release** workflo
 
 1. Runs the tests.
 2. Builds a universal app and signs it with the certificate stored in the `SIGNING_CERT_P12_BASE64` and `SIGNING_CERT_PASSWORD` secrets.
-3. Publishes `Tracky.zip` and `Tracky.dmg` as a GitHub release.
+3. Publishes `Trackpad2.zip` and `Trackpad2.dmg` as a GitHub release.
 
 Keep that certificate. Signing a release with a different one makes macOS treat it as a new app, and every user has to grant permissions again.

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tracky: your trackpad, as a control pad</title>
+<title>Trackpad2: your trackpad, as a control pad</title>
 <meta name="description" content="Hold Right ⌘ and your Mac's trackpad becomes a control pad: brightness and volume wheels, app buttons and a Cover Flow of your browser tabs.">
-<meta property="og:title" content="Tracky">
+<meta property="og:title" content="Trackpad2">
 <meta property="og:description" content="Hold Right ⌘. Your trackpad becomes a control pad.">
 <meta property="og:image" content="media/browser.png">
 <link rel="icon" href="media/icon.png">
@@ -180,14 +180,14 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
 
 <nav>
   <div class="wrap">
-    <a class="brand" href="#"><img src="media/icon.png" alt="" width="28" height="28" style="border-radius:7px">Tracky</a>
+    <a class="brand" href="#"><img src="media/icon.png" alt="" width="28" height="28" style="border-radius:7px">Trackpad2</a>
     <div class="links">
       <a href="#try">Try it</a>
       <a href="#features">Features</a>
       <a href="#apps">Apps</a>
       <a href="#install">Install</a>
-      <a href="https://github.com/ankitsny/tracky">GitHub</a>
-      <a class="btn small primary cta" href="https://github.com/ankitsny/tracky/releases/latest">Download</a>
+      <a href="https://github.com/ankitsny/trackpad2">GitHub</a>
+      <a class="btn small primary cta" href="https://github.com/ankitsny/trackpad2/releases/latest">Download</a>
     </div>
   </div>
 </nav>
@@ -197,7 +197,7 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
     <h1>Hold <span class="kbd">Right ⌘</span>.<br><em>Your trackpad becomes a control pad.</em></h1>
     <p class="lede">Brightness and volume wheels on the edges, buttons for the app you're using, and your browser tabs in Cover Flow. Let go of the key and it's a normal trackpad again.</p>
     <div class="actions">
-      <a class="btn primary" href="https://github.com/ankitsny/tracky/releases/latest">Download for Mac</a>
+      <a class="btn primary" href="https://github.com/ankitsny/trackpad2/releases/latest">Download for Mac</a>
       <a class="btn" href="#try">Try it here ↓</a>
     </div>
     <p class="meta">Free and open source · macOS 14 or later · Built-in trackpad or Magic Trackpad</p>
@@ -205,7 +205,7 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
     <div class="stage" id="try">
       <div class="device">
         <div class="pill" id="pill"><span id="pill-icon">✨</span><span id="pill-name">Everywhere</span><small>Right ⌘</small></div>
-        <div class="pad" id="pad" role="application" aria-label="Interactive Tracky pad. Drag the edges to change levels, click buttons, and in Browser mode drag the middle to move through tabs.">
+        <div class="pad" id="pad" role="application" aria-label="Interactive Trackpad2 pad. Drag the edges to change levels, click buttons, and in Browser mode drag the middle to move through tabs.">
           <div class="glow" id="glow"></div>
           <div class="wheel left" data-side="left">
             <div class="icon">☀️</div>
@@ -291,7 +291,7 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
         <p>Pick the trigger key, from Right ⌘ to fn or any combination. Change any app's buttons, add a pad for any app, and save layouts as a file to take to another Mac.</p>
         <ul><li>Keyboard shortcuts, typed text, links, apps, files and Shortcuts</li><li>Haptics Off, Light, Medium or Strong</li><li>Launch at login and automatic updates</li></ul>
       </div>
-      <div class="media"><img src="media/settings.png" alt="Tracky settings: trigger key, haptics, startup and updates" loading="lazy" style="width:100%;display:block"></div>
+      <div class="media"><img src="media/settings.png" alt="Trackpad2 settings: trigger key, haptics, startup and updates" loading="lazy" style="width:100%;display:block"></div>
     </div>
 
     <div class="grid">
@@ -299,7 +299,7 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
       <div class="tile reveal"><div class="ic">✌️</div><h4>Gestures still work</h4><p>Two or more fingers go straight to macOS: scroll, pinch, swipe between desktops.</p></div>
       <div class="tile reveal"><div class="ic">⌨️</div><h4>Shortcuts win</h4><p>Press another key with the trigger and the pad steps aside for the shortcut.</p></div>
       <div class="tile reveal"><div class="ic">💫</div><h4>Touch light</h4><p>A soft glow follows your finger, every tap sends out a ripple, and the first few times, labels show what each part does.</p></div>
-      <div class="tile reveal"><div class="ic">🔁</div><h4>Updates keep permissions</h4><p>Tracky checks for updates and installs them in place. Every release has the same signature, so macOS doesn't ask again.</p></div>
+      <div class="tile reveal"><div class="ic">🔁</div><h4>Updates keep permissions</h4><p>Trackpad2 checks for updates and installs them in place. Every release has the same signature, so macOS doesn't ask again.</p></div>
       <div class="tile reveal"><div class="ic">🔒</div><h4>Private</h4><p>No account and no analytics. It only goes online to check for updates and fetch site icons. Previews are never saved.</p></div>
     </div>
   </section>
@@ -344,18 +344,18 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
     <div class="steps">
       <div class="step reveal"><div>
         <h4>Install</h4>
-        <p>Paste this in Terminal. It installs Tracky in Applications, or updates it.</p>
-        <div class="copy"><code id="cmd">curl -fsSL https://raw.githubusercontent.com/ankitsny/tracky/main/scripts/install.sh | sh</code><button type="button" data-copy="cmd">Copy</button></div>
-        <p style="margin-top:10px">Or download <a href="https://github.com/ankitsny/tracky/releases/latest">Tracky.dmg</a> and drag Tracky to Applications. Then right-click it and choose Open the first time, because it isn't signed with an Apple Developer ID. After that, Tracky updates itself.</p>
+        <p>Paste this in Terminal. It installs Trackpad2 in Applications, or updates it.</p>
+        <div class="copy"><code id="cmd">curl -fsSL https://raw.githubusercontent.com/ankitsny/trackpad2/main/scripts/install.sh | sh</code><button type="button" data-copy="cmd">Copy</button></div>
+        <p style="margin-top:10px">Or download <a href="https://github.com/ankitsny/trackpad2/releases/latest">Trackpad2.dmg</a> and drag Trackpad2 to Applications. Then right-click it and choose Open the first time, because it isn't signed with an Apple Developer ID. After that, Trackpad2 updates itself.</p>
       </div></div>
       <div class="step reveal"><div>
         <h4>Allow trackpad access</h4>
-        <p>The Welcome window walks you through it, with a live checkmark for each permission. In System Settings › Privacy &amp; Security, turn on Tracky under:</p>
+        <p>The Welcome window walks you through it, with a live checkmark for each permission. In System Settings › Privacy &amp; Security, turn on Trackpad2 under:</p>
         <ul><li><b>System &amp; App Protection Override</b> on macOS 27.3 and later</li><li><b>Device Control and Data Access</b> on macOS 27.0 to 27.2</li><li><b>Accessibility</b> on macOS 14 to 26</li></ul>
       </div></div>
       <div class="step reveal"><div>
         <h4>Optional: tabs and previews</h4>
-        <p>Click OK when macOS asks whether Tracky may control your browser. Turn on Screen Recording to see page previews on the tab cards.</p>
+        <p>Click OK when macOS asks whether Trackpad2 may control your browser. Turn on Screen Recording to see page previews on the tab cards.</p>
       </div></div>
       <div class="step reveal"><div>
         <h4>Hold Right ⌘</h4>
@@ -367,7 +367,7 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
 
 <footer>
   <div class="wrap">
-    <span>Tracky · open source on <a href="https://github.com/ankitsny/tracky">GitHub</a></span>
+    <span>Trackpad2 · open source on <a href="https://github.com/ankitsny/trackpad2">GitHub</a></span>
     <span>Uses private macOS frameworks, so it isn't on the Mac App Store.</span>
   </div>
 </footer>

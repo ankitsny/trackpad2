@@ -150,7 +150,7 @@ enum LoginItem {
             log.error("login item: \(error, privacy: .public)")
             return Bundle.main.bundleURL.pathExtension == "app"
                 ? error.localizedDescription
-                : "Launch at login works once Tracky is installed in Applications."
+                : "Launch at login works once Trackpad2 is installed in Applications."
         }
     }
 }
@@ -179,7 +179,7 @@ final class LayoutStore: ObservableObject {
 
     static var defaultFileURL: URL? {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
-            .appendingPathComponent("Tracky/layouts.json")
+            .appendingPathComponent("Trackpad2/layouts.json")
     }
 
     var everywhere: Layout { layouts.first { $0.bundleID == nil } ?? Layouts.everywhere }

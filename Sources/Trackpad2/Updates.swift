@@ -6,7 +6,7 @@ import AppKit
 /// (checked against this app's own designated requirement) before it replaces the running app,
 /// so permissions carry over and a tampered download is refused.
 final class Updater {
-    static let repo = "ankitsny/tracky"
+    static let repo = "ankitsny/trackpad2"
 
     struct Release: Equatable {
         let version: String
@@ -55,7 +55,7 @@ final class Updater {
               let tag = json["tag_name"] as? String,
               let page = (json["html_url"] as? String).flatMap(URL.init(string:)),
               let assets = json["assets"] as? [[String: Any]],
-              let zip = assets.first(where: { $0["name"] as? String == "Tracky.zip" })?["browser_download_url"] as? String,
+              let zip = assets.first(where: { $0["name"] as? String == "Trackpad2.zip" })?["browser_download_url"] as? String,
               let zipURL = URL(string: zip), zipURL.host == "github.com" else { return nil }
         return Release(version: tag.hasPrefix("v") ? String(tag.dropFirst()) : tag, notesURL: page, zipURL: zipURL)
     }
@@ -74,7 +74,7 @@ final class Updater {
     /// Downloads, verifies and swaps in the new version, then relaunches.
     func install(_ release: Release) {
         let current = Bundle.main.bundleURL
-        guard current.pathExtension == "app" else { return fail("Updates install into Tracky.app; this copy isn't one.") }
+        guard current.pathExtension == "app" else { return fail("Updates install into Trackpad2.app; this copy isn't one.") }
         state = .installing
         URLSession.shared.downloadTask(with: release.zipURL) { [weak self] file, _, error in
             guard let self else { return }
@@ -83,7 +83,7 @@ final class Updater {
                 let staging = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask,
                                                           appropriateFor: current, create: true)
                 try Self.run("/usr/bin/ditto", ["-x", "-k", file.path, staging.path])
-                let downloaded = staging.appendingPathComponent("Tracky.app")
+                let downloaded = staging.appendingPathComponent("Trackpad2.app")
                 try Self.verifySameSigner(downloaded, as: current)
                 _ = try FileManager.default.replaceItemAt(current, withItemAt: downloaded)
                 DispatchQueue.main.async { Self.relaunch(current) }
@@ -107,7 +107,7 @@ final class Updater {
         else { throw UpdateError("Couldn't read code signatures.") }
         let status = SecStaticCodeCheckValidity(candidateCode, SecCSFlags(rawValue: kSecCSCheckAllArchitectures | kSecCSStrictValidate),
                                                 requirement)
-        guard status == errSecSuccess else { throw UpdateError("The download isn't signed by Tracky's certificate (\(status)).") }
+        guard status == errSecSuccess else { throw UpdateError("The download isn't signed by Trackpad2's certificate (\(status)).") }
     }
 
     private static func run(_ tool: String, _ arguments: [String]) throws {

@@ -55,7 +55,7 @@ enum TabList: Equatable {
     case loading
     /// Tabs of the front window and the index (0-based) of the one showing.
     case loaded(tabs: [BrowserTab], active: Int)
-    /// macOS has not allowed Tracky to control this browser yet.
+    /// macOS has not allowed Trackpad2 to control this browser yet.
     case needsPermission
     case failed
 }
@@ -103,13 +103,13 @@ enum BrowserTabs {
     }
 }
 
-/// macOS's Automation permission: whether Tracky may send Apple events to another app.
+/// macOS's Automation permission: whether Trackpad2 may send Apple events to another app.
 enum Automation {
     /// errAEEventNotPermitted: the user hasn't allowed (or has refused) Automation for this app.
     static let notPermitted = -1743
     private static let queue = DispatchQueue(label: "app.tracky.automation-permission")
 
-    /// Shows macOS's "Tracky wants to control …" prompt if it hasn't been answered yet.
+    /// Shows macOS's "Trackpad2 wants to control …" prompt if it hasn't been answered yet.
     /// Blocks until the user answers, so it runs on its own queue; `completion` runs on the main thread.
     static func request(bundleID: String, name: String, ask: Bool = true, completion: @escaping (Bool) -> Void) {
         queue.async {

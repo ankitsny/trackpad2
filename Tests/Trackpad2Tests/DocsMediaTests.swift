@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 import XCTest
-@testable import Tracky
+@testable import Trackpad2
 
 /// Renders the screenshots and video frames used by the README and the website.
 /// Skipped unless TRACKY_DOCS_MEDIA names an output folder; run it through `scripts/docs-media.sh`.
@@ -88,6 +88,9 @@ final class DocsMediaTests: XCTestCase {
 
     /// The settings window, with the Layouts pane's sample data (built-in layouts, not the user's).
     @MainActor func testSettingsScreenshot() throws {
+        // Tests run outside the app bundle, so give the Welcome window the real icon.
+        let icon = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Resources/Trackpad2.icns")
+        NSApp.applicationIconImage = NSImage(contentsOf: icon)
         let defaults = UserDefaults(suiteName: "tracky-docs-\(UUID())")!
         let settings = AppSettings(defaults: defaults)
         let panes: [(String, AnyView)] = [
@@ -98,7 +101,7 @@ final class DocsMediaTests: XCTestCase {
             let w = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 720, height: 560),
                              styleMask: [.titled, .closable], backing: .buffered, defer: false)
             w.isReleasedWhenClosed = false
-            w.title = name == "settings" ? "Tracky Settings" : "Welcome to Tracky"
+            w.title = name == "settings" ? "Trackpad2 Settings" : "Welcome to Trackpad2"
             w.contentView = NSHostingView(rootView: view)
             if name == "onboarding" { w.setContentSize(w.contentView!.fittingSize) }
             w.level = .floating

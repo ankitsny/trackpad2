@@ -1,7 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 import XCTest
-@testable import Tracky
+@testable import Trackpad2
 
 final class TriggerKeyTests: XCTestCase {
     func testRightCommandOnly() {
@@ -140,18 +140,18 @@ final class UpdaterTests: XCTestCase {
 
     func testParsesGitHubRelease() {
         let json = """
-        {"tag_name": "v0.2.0", "html_url": "https://github.com/ankitsny/tracky/releases/tag/v0.2.0",
-         "assets": [{"name": "Tracky.dmg", "browser_download_url": "https://github.com/a/b/Tracky.dmg"},
-                    {"name": "Tracky.zip", "browser_download_url": "https://github.com/ankitsny/tracky/releases/download/v0.2.0/Tracky.zip"}]}
+        {"tag_name": "v0.2.0", "html_url": "https://github.com/ankitsny/trackpad2/releases/tag/v0.2.0",
+         "assets": [{"name": "Trackpad2.dmg", "browser_download_url": "https://github.com/a/b/Trackpad2.dmg"},
+                    {"name": "Trackpad2.zip", "browser_download_url": "https://github.com/ankitsny/trackpad2/releases/download/v0.2.0/Trackpad2.zip"}]}
         """
         let release = Updater.parseRelease(Data(json.utf8))
         XCTAssertEqual(release?.version, "0.2.0")
-        XCTAssertEqual(release?.zipURL.lastPathComponent, "Tracky.zip")
+        XCTAssertEqual(release?.zipURL.lastPathComponent, "Trackpad2.zip")
     }
 
     func testRefusesDownloadsFromElsewhere() {
         let json = """
-        {"tag_name": "v9", "html_url": "https://github.com/x", "assets": [{"name": "Tracky.zip", "browser_download_url": "https://evil.example/Tracky.zip"}]}
+        {"tag_name": "v9", "html_url": "https://github.com/x", "assets": [{"name": "Trackpad2.zip", "browser_download_url": "https://evil.example/Trackpad2.zip"}]}
         """
         XCTAssertNil(Updater.parseRelease(Data(json.utf8)))
     }
@@ -218,7 +218,7 @@ final class FaviconTests: XCTestCase {
 /// The middle of the drawing layout leaves a still tap or click to the Mac.
 final class MiddleClickTests: XCTestCase {
     private let layout = Layout(name: "Test", bundleID: nil, buttons: [
-        PadButton(title: "B", symbol: "circle", action: .openApp(path: "/nonexistent/Tracky-test.app")),
+        PadButton(title: "B", symbol: "circle", action: .openApp(path: "/nonexistent/Trackpad2-test.app")),
     ])
 
     func testStillClickInDrawAreaGoesToMac() {

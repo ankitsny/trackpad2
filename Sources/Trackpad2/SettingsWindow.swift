@@ -72,7 +72,7 @@ private struct GeneralPane: View {
                 Toggle("Show hints on the pad", isOn: $settings.showHints)
             }
             Section("Startup") {
-                Toggle("Launch Tracky at login", isOn: $launchAtLogin)
+                Toggle("Launch Trackpad2 at login", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, on in
                         loginError = LoginItem.set(on)
                         if loginError != nil { launchAtLogin = LoginItem.isEnabled }
@@ -224,7 +224,7 @@ private struct LayoutsPane: View {
 
     private func exportLayouts() {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "Tracky Layouts.json"
+        panel.nameFieldStringValue = "Trackpad2 Layouts.json"
         panel.allowedContentTypes = [.json]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do { try store.exportData().write(to: url, options: .atomic) } catch { importMessage = error.localizedDescription }
@@ -251,7 +251,7 @@ private struct LayoutsPane: View {
             selection = ""
             importMessage = "Imported \(layouts.count) layouts."
         } catch {
-            importMessage = "That isn't a Tracky layouts file."
+            importMessage = "That isn't a Trackpad2 layouts file."
         }
     }
 }
@@ -479,7 +479,7 @@ private struct ShortcutRecorder: NSViewRepresentable {
 
 // MARK: - Onboarding
 
-/// First-run window: what Tracky does and the permissions it needs, with live checkmarks.
+/// First-run window: what Trackpad2 does and the permissions it needs, with live checkmarks.
 struct OnboardingView: View {
     @ObservedObject var settings: AppSettings
     let onDone: () -> Void
@@ -491,7 +491,7 @@ struct OnboardingView: View {
             HStack(spacing: 14) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 56, height: 56)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Welcome to Tracky").font(.system(size: 22, weight: .bold))
+                    Text("Welcome to Trackpad2").font(.system(size: 22, weight: .bold))
                     Text("Hold \(settings.trigger.display) and your trackpad becomes a control pad.").foregroundStyle(.secondary)
                 }
             }
@@ -509,11 +509,11 @@ struct OnboardingView: View {
                 open("Privacy_Automation")
             }
             if Bundle.main.bundleURL.pathExtension == "app" {
-                Toggle("Launch Tracky at login", isOn: Binding(get: { LoginItem.isEnabled }, set: { _ = LoginItem.set($0) }))
+                Toggle("Launch Trackpad2 at login", isOn: Binding(get: { LoginItem.isEnabled }, set: { _ = LoginItem.set($0) }))
             }
             HStack {
                 Text(status.accessibility ? "You're set. Hold \(settings.trigger.display) to try it."
-                                          : "Turn on Accessibility for Tracky, then come back.")
+                                          : "Turn on Accessibility for Trackpad2, then come back.")
                     .font(.callout).foregroundStyle(status.accessibility ? .green : .secondary)
                 Spacer()
                 Button("Done") { onDone() }.keyboardShortcut(.defaultAction)
