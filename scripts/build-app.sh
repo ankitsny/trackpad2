@@ -50,9 +50,20 @@ if [ -n "${SIGN_P12:-}" ]; then
     security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
     security import "$SIGN_P12" -k "$KEYCHAIN" -P "$SIGN_P12_PASSWORD" -T /usr/bin/codesign >/dev/null
     security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+    # codesign only finds identities in keychains on the search list, so add ours (and restore the list on exit).
+    OLD_KEYCHAINS="$(security list-keychains -d user | tr -d '"')"
+    # shellcheck disable=SC2086
+    security list-keychains -d user -s "$KEYCHAIN" $OLD_KEYCHAINS
+    # shellcheck disable=SC2086
+    trap 'security list-keychains -d user -s $OLD_KEYCHAINS; security delete-keychain "$KEYCHAIN" 2>/dev/null || true' EXIT
     # A self-signed certificate is not trusted, so find it by hash instead of `find-identity -v`.
     IDENTITY="$(security find-identity -p codesigning "$KEYCHAIN" | awk '/\)/ {print $2; exit}')"
-    trap 'security delete-keychain "$KEYCHAIN" 2>/dev/null || true' EXIT
+    if [ -z "$IDENTITY" ]; then
+        echo "error: no code-signing identity found in $SIGN_P12" >&2
+        security find-identity "$KEYCHAIN" >&2
+        exit 1
+    fi
+    echo "Signing with $IDENTITY"
 fi
 
 codesign --force --options runtime --timestamp=none \
