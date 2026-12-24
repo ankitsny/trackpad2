@@ -440,20 +440,36 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
   // Browsers can't drive the Taptic Engine, so a detent is a very short click from Web Audio
   // (plus a vibration on Android) and a firing button is a deeper thump with a tiny bump of the pad.
   let audio = null, hapticSound = true;
-  function click(strong) {
-    if (navigator.vibrate) navigator.vibrate(strong ? 14 : 5);
+  // Browsers keep audio muted until a real click or key press, so every such gesture tries to unlock it.
+  function unlockAudio() {
     if (!hapticSound) return;
     try {
       audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-      if (audio.state === 'suspended') audio.resume();
-      const t = audio.currentTime, len = strong ? 0.035 : 0.012;
-      const buf = audio.createBuffer(1, Math.ceil(audio.sampleRate * len), audio.sampleRate), d = buf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, strong ? 3 : 6);
-      const src = audio.createBufferSource(); src.buffer = buf;
-      const f = audio.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = strong ? 900 : 2600;
-      const g = audio.createGain(); g.gain.setValueAtTime(strong ? 0.9 : 0.45, t);
-      src.connect(f).connect(g).connect(audio.destination); src.start(t);
+      if (audio.state !== 'running') audio.resume().then(() => updatePrompt()).catch(() => {});
     } catch (_) {}
+  }
+  const audioBlocked = () => hapticSound && (!audio || audio.state !== 'running');
+  ['pointerdown', 'keydown', 'touchend'].forEach(t => addEventListener(t, unlockAudio, true));
+  function click(strong) {
+    if (navigator.vibrate) navigator.vibrate(strong ? 14 : 5);
+    if (hapticSound && audio && audio.state === 'running') {
+      try {
+        const t = audio.currentTime, g = audio.createGain();
+        g.connect(audio.destination);
+        if (strong) {
+          // A press: a short low thump.
+          const o = audio.createOscillator(); o.type = 'sine';
+          o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.05);
+          g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+          o.connect(g); o.start(t); o.stop(t + 0.08);
+        } else {
+          // A detent: a crisp high pip, like a picker wheel.
+          const o = audio.createOscillator(); o.type = 'triangle'; o.frequency.value = 2200;
+          g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.018);
+          o.connect(g); o.start(t); o.stop(t + 0.02);
+        }
+      } catch (_) {}
+    }
     if (strong) { pad.classList.add('bump'); setTimeout(() => pad.classList.remove('bump'), 90); }
   }
   const vibrate = ms => click(ms >= 10);
@@ -767,6 +783,7 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
   }
   function updatePrompt(text) {
     if (!fine) { prompt.classList.add('hide'); return; }
+    if (!text && held && audioBlocked()) text = 'Click once to turn on haptic sound<small>Browsers keep sound off until you click</small>';
     prompt.innerHTML = text || 'Hold <kbd>Right ⌘</kbd> to use the pad<small>Your pointer becomes the finger · click = trackpad click</small>';
     prompt.classList.toggle('hide', held && !text);
   }
@@ -823,7 +840,7 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
     hapticSound = !hapticSound;
     hapt.setAttribute('aria-pressed', hapticSound);
     hapt.textContent = hapticSound ? '🔊 Haptic sound on' : '🔇 Haptic sound off';
-    if (hapticSound) click(true);
+    if (hapticSound) { unlockAudio(); setTimeout(() => click(true), 30); }
   });
   if (!fine) document.getElementById('hint').firstChild.textContent = 'Touch and drag an edge to roll it, tap a button, or pick Browser and swipe sideways through the tabs. ';
   pad.classList.toggle('idle', fine);
