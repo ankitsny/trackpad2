@@ -168,9 +168,9 @@ h2{font-size:clamp(30px,4.4vw,48px);line-height:1.08;letter-spacing:-.025em;font
 .gallery figure{border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);cursor:zoom-in;transition:transform .3s}
 .gallery figure:hover{transform:scale(1.015)}
 .gallery figcaption{padding:12px 16px;font-size:14px;color:var(--soft);background:var(--card)}
-dialog{border:0;padding:0;background:transparent;max-width:min(1240px,94vw)}
+dialog{border:0;padding:0;background:transparent;margin:auto;inset:0;width:fit-content;height:fit-content;max-width:94vw;max-height:92vh;overflow:visible;cursor:zoom-out}
 dialog::backdrop{background:rgba(0,0,0,.8);backdrop-filter:blur(6px)}
-dialog img{border-radius:18px}
+dialog img{display:block;border-radius:18px;max-width:min(1240px,94vw);max-height:92vh;width:auto;height:auto;object-fit:contain}
 
 table{width:100%;border-collapse:collapse;margin-top:40px;font-size:16px}
 th,td{text-align:left;padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -252,7 +252,7 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
         <button data-layout="music" aria-pressed="false">Music</button>
         <button data-layout="spotify" aria-pressed="false">Spotify</button>
       </div>
-      <p class="hint" id="hint">Hold <b>Right ⌘</b> and use your mouse or trackpad as the finger: move over an edge to roll it, click a button, or pick Browser and move sideways through the tabs. <button type="button" class="hapt" id="hapt" aria-pressed="true">🔊 Haptic sound on</button></p>
+      <p class="hint" id="hint">Hold <b>Right ⌘</b> and use your mouse or trackpad as the finger: move over an edge to roll it, click a button, or pick Browser and move sideways through the tabs. <button type="button" class="hapt" id="hapt" aria-pressed="true">🔊 Haptic sound on</button><button type="button" class="hapt" id="tapt" aria-pressed="false" title="Needs Trackpad2 0.1.2 or later running on this Mac">📳 Feel it on my trackpad</button></p>
     </div>
   </div>
 </header>
@@ -448,11 +448,12 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
       if (audio.state !== 'running') audio.resume().then(() => updatePrompt()).catch(() => {});
     } catch (_) {}
   }
-  const audioBlocked = () => hapticSound && (!audio || audio.state !== 'running');
+  const audioBlocked = () => hapticSound && !bridge && (!audio || audio.state !== 'running');
   ['pointerdown', 'keydown', 'touchend'].forEach(t => addEventListener(t, unlockAudio, true));
   function click(strong) {
     if (navigator.vibrate) navigator.vibrate(strong ? 14 : 5);
-    if (hapticSound && audio && audio.state === 'running') {
+    if (bridge) post('haptic?kind=' + (strong ? 'fire' : 'detent'));
+    else if (hapticSound && audio && audio.state === 'running') {
       try {
         const t = audio.currentTime, g = audio.createGain();
         g.connect(audio.destination);
@@ -473,6 +474,36 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
     if (strong) { pad.classList.add('bump'); setTimeout(() => pad.classList.remove('bump'), 90); }
   }
   const vibrate = ms => click(ms >= 10);
+
+  // Real trackpad haptics: the Trackpad2 app, when running, takes them on 127.0.0.1 (WebBridge.swift).
+  // While this page has focus it also keeps the app's own pad from opening, so Right ⌘ works the demo.
+  const BRIDGE = 'http://127.0.0.1:47821/v1/', tapt = document.getElementById('tapt');
+  let bridge = false, beat = null;
+  const post = path => fetch(BRIDGE + path, {method: 'POST'}).catch(() => setBridge(false));
+  function setBridge(on) {
+    bridge = on;
+    tapt.setAttribute('aria-pressed', on);
+    tapt.textContent = on ? '📳 Trackpad haptics on' : '📳 Feel it on my trackpad';
+    clearInterval(beat); beat = null;
+    if (on) { const b = () => document.hasFocus() && post('demo'); b(); beat = setInterval(b, 1000); }
+    updatePrompt();
+  }
+  async function connect(quiet) {
+    try {
+      const j = await (await fetch(BRIDGE + 'hello', {signal: AbortSignal.timeout(2000)})).json();
+      if (j.app !== 'Trackpad2') throw new Error();
+      setBridge(true); localStorage.setItem('trackpadHaptics', '1');
+      if (!quiet) { say(`Connected to Trackpad2 ${j.version}`); post('haptic?kind=fire'); }
+    } catch (_) {
+      if (!quiet) say('Open Trackpad2 0.1.2 or later on this Mac, then try again');
+    }
+  }
+  tapt.addEventListener('click', () => {
+    if (!bridge) return connect(false);
+    setBridge(false); localStorage.removeItem('trackpadHaptics'); say('Back to haptic sound');
+  });
+  addEventListener('focus', () => bridge && post('demo'));
+  if (localStorage.getItem('trackpadHaptics')) connect(true);
 
   const playback = [['⏮','Previous'],['⏯','Play'],['⏭','Next']];
   const layouts = {

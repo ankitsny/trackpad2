@@ -74,6 +74,9 @@ private struct GeneralPane: View {
                     if let w = strength.fire { Haptics.play(device: 0, w, fallback: .levelChange) }
                 }
                 Toggle("Show hints on the pad", isOn: $settings.showHints)
+                Toggle("Let the Trackpad2 website's demo use these haptics", isOn: $settings.webHaptics)
+                Text("The demo on the website can then click this trackpad. It can't do anything else.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Section("Startup") {
                 Toggle("Launch Trackpad2 at login", isOn: $launchAtLogin)

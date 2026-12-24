@@ -12,6 +12,9 @@ final class EventInterceptor {
     /// Return true when the pad used the click; false lets the Mac's own click through.
     var onClick: (() -> Bool)?
 
+    /// Until then the trigger is ignored: the website's demo page is using the key itself.
+    var pausedUntil = Date.distantPast
+
     private(set) var isActive = false
     private var keyHeld = false
     /// Set when another key is pressed with the trigger (for example Right ⌘+C): the user is typing a shortcut.
@@ -54,7 +57,8 @@ final class EventInterceptor {
             return pass
 
         case .flagsChanged:
-            let held = trigger.isHeld(event.flags.rawValue)
+            var held = trigger.isHeld(event.flags.rawValue)
+            if held && !keyHeld && Date() < pausedUntil { held = false }
             if held != keyHeld {
                 keyHeld = held
                 cancelled = false

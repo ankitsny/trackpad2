@@ -44,6 +44,7 @@ Open **Settings…** from the menu bar icon.
 
 - **Trigger key:** ⌘, ⌥, ⌃ or ⇧ on the left, right or either side, or fn, or several held together.
 - **Haptics:** Off, Light, Medium or Strong.
+- **Website haptics:** lets the demo on the Trackpad2 website click your trackpad (on by default). See Privacy.
 - **Hints:** labels on the pad the first few times you open it.
 - **Launch at login** and **automatic updates**.
 - **Layouts:** change any app's buttons, add a layout for any app, and reset to the built-in ones. Buttons can send a keyboard shortcut, play/pause and track keys, type text, open an app, file, folder or link, run a shortcut from the Shortcuts app, or run AppleScript. Export layouts to a `.json` file and import them on another Mac. Before importing a file with AppleScript, app or Shortcuts buttons, Trackpad2 asks you to confirm.
@@ -85,7 +86,7 @@ Trackpad2 checks GitHub once a day and offers new versions in the menu and in Se
 
 ## Privacy
 
-Trackpad2 has no account and no analytics. It only goes online to check GitHub for updates and to fetch site icons (`https://<site>/favicon.ico`, public sites only) for tab cards. Touches, page previews and icons stay in memory and are never written to disk. Settings are stored in `~/Library/Preferences/app.tracky.Tracky.plist` and layouts in `~/Library/Application Support/Trackpad2/layouts.json`.
+Trackpad2 has no account and no analytics. It only goes online to check GitHub for updates and to fetch site icons (`https://<site>/favicon.ico`, public sites only) for tab cards. Touches, page previews and icons stay in memory and are never written to disk. For the website demo, Trackpad2 listens on `127.0.0.1:47821`, reachable only from this Mac. It answers only pages from `https://ankitsny.github.io`. Those pages can play a haptic, and while the demo page has focus they can pause the trigger key so it works the demo. Nothing else. Turn it off in Settings → General → Feel. Settings are stored in `~/Library/Preferences/app.tracky.Tracky.plist` and layouts in `~/Library/Application Support/Trackpad2/layouts.json`.
 
 ## Build from source
 

@@ -100,6 +100,8 @@ final class AppSettings: ObservableObject {
     @Published var showHints: Bool { didSet { defaults.set(showHints, forKey: "showHints") } }
     @Published var checkForUpdates: Bool { didSet { defaults.set(checkForUpdates, forKey: "checkForUpdates") } }
     @Published var onboarded: Bool { didSet { defaults.set(onboarded, forKey: "onboarded") } }
+    /// Lets the demo on the Trackpad2 website play haptics on this trackpad (see WebBridge).
+    @Published var webHaptics: Bool { didSet { defaults.set(webHaptics, forKey: "webHaptics") } }
     /// How many more times the hints show before turning themselves off.
     var hintsRemaining: Int {
         get { defaults.object(forKey: "hintsRemaining") as? Int ?? 6 }
@@ -118,6 +120,7 @@ final class AppSettings: ObservableObject {
         showHints = defaults.object(forKey: "showHints") as? Bool ?? true
         checkForUpdates = defaults.object(forKey: "checkForUpdates") as? Bool ?? true
         onboarded = defaults.bool(forKey: "onboarded")
+        webHaptics = defaults.object(forKey: "webHaptics") as? Bool ?? true
     }
 
     /// Called each time the pad opens; hints switch off after a few showings.

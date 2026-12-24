@@ -15,6 +15,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let store = LayoutStore.shared
     private let updater = Updater()
     private let windows = Windows()
+    private let bridge = WebBridge()
+    /// The trackpad touched last, which the website's haptics play on.
+    private var lastDevice = 0
     private var observers: [AnyCancellable] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -26,7 +29,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         })
         updater.onChange = { [weak self] _ in self?.rebuildMenu() }
 
-        guard let devices = TouchInput.start({ [controller] device, touches in
+        guard let devices = TouchInput.start({ [weak self, controller] device, touches in
+            if !touches.isEmpty { self?.lastDevice = device }
             controller.handle(device: device, touches: touches)
         }) else {
             fail("MultitouchSupport could not be loaded on this macOS version.")
@@ -48,6 +52,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 controller.deactivate()
             }
         }
+
+        bridge.onHaptic = { [weak self] kind in
+            guard let self else { return }
+            switch kind {
+            case .detent: Haptics.detent(device: lastDevice, settings.haptics)
+            case .fire: Haptics.fire(device: lastDevice, settings.haptics)
+            }
+        }
+        bridge.onDemoHeartbeat = { [weak self] in
+            self?.interceptor.pausedUntil = Date().addingTimeInterval(WebBridge.pauseWindow)
+        }
+        observers.append(settings.$webHaptics.sink { [weak self] on in
+            guard let self else { return }
+            if on { bridge.start() } else { bridge.stop(); interceptor.pausedUntil = .distantPast }
+        })
 
         if !startInterceptor() {
             // Ask macOS to show its permission prompt, then retry until the user allows it.
@@ -81,6 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        bridge.stop()
         interceptor.shutdown()
         TouchInput.stop()
     }
