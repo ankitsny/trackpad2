@@ -118,6 +118,27 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--amber),#ff6fa8 35
 .np .times{display:flex;justify-content:space-between;font:600 10px ui-rounded,system-ui;color:rgba(255,255,255,.5);font-variant-numeric:tabular-nums}
 .np.scrubbing .times{color:#a98bff}
 .np small{font-size:10px;color:rgba(255,255,255,.35);margin-top:2px}
+.pad{transition:opacity .35s,filter .35s,transform .35s cubic-bezier(.2,.9,.3,1.2)}
+.pad.idle{opacity:.5;filter:saturate(.4) blur(.4px);transform:scale(.985)}
+.pad.live{cursor:none}
+.pad.bump{transform:scale(.994) translateY(1px)}
+.keyprompt{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);z-index:5;pointer-events:none;
+  padding:14px 20px;border-radius:16px;background:rgba(12,10,18,.86);border:1px solid var(--line);backdrop-filter:blur(12px);
+  font-size:15px;font-weight:600;text-align:center;line-height:1.5;box-shadow:0 20px 60px rgba(0,0,0,.5);transition:opacity .25s,transform .25s;max-width:86%}
+.keyprompt small{display:block;font-weight:500;color:var(--soft);font-size:12.5px;margin-top:2px}
+.keyprompt kbd{font:inherit;padding:2px 9px;border-radius:7px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);
+  box-shadow:0 2px 0 rgba(255,255,255,.15);animation:press 1.6s ease-in-out infinite}
+@keyframes press{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(2px);box-shadow:0 0 0 rgba(255,255,255,.15)}}
+.keyprompt.hide{opacity:0;transform:translate(-50%,-46%)}
+.finger{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;pointer-events:none;z-index:4;
+  background:radial-gradient(circle,rgba(255,255,255,.95) 0 30%,rgba(255,255,255,.25) 55%,transparent 72%);opacity:0;transition:opacity .2s,transform .12s}
+.pad.live .finger{opacity:1}
+.finger.down{transform:scale(.78)}
+.pill small.held{background:color-mix(in srgb,var(--violet,#a98bff) 45%,transparent);color:#fff}
+.hapt{all:unset;cursor:pointer;font-size:12.5px;color:var(--soft);padding:4px 10px;border-radius:999px;border:1px solid var(--line);margin-left:8px}
+.hapt[aria-pressed=true]{color:#fff;border-color:rgba(255,255,255,.3)}
+.wheel.tick .band{transform:scale(1.06)}
+.wheel .band{transition:transform .06s,background .2s,box-shadow .2s,border-color .2s}
 .toast{position:absolute;left:50%;bottom:-54px;transform:translateX(-50%);padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.09);border:1px solid var(--line);font-size:14px;font-weight:600;opacity:0;transition:opacity .25s,bottom .25s;white-space:nowrap}
 .toast.show{opacity:1;bottom:-48px}
 
@@ -204,8 +225,9 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
 
     <div class="stage" id="try">
       <div class="device">
-        <div class="pill" id="pill"><span id="pill-icon">✨</span><span id="pill-name">Everywhere</span><small>Right ⌘</small></div>
-        <div class="pad" id="pad" role="application" aria-label="Interactive Trackpad2 pad. Drag the edges to change levels, click buttons, and in Browser mode drag the middle to move through tabs.">
+        <div class="pill" id="pill"><span id="pill-icon">✨</span><span id="pill-name">Everywhere</span><small id="pill-key">Right ⌘</small></div>
+        <div class="keyprompt" id="keyprompt" aria-live="polite"></div>
+        <div class="pad idle" id="pad" role="application" aria-label="Interactive Trackpad2 pad. Hold the right Command key and move the pointer over the pad as if it were your finger; click to press. On a touch screen, touch and drag.">
           <div class="glow" id="glow"></div>
           <div class="wheel left" data-side="left">
             <div class="icon">☀️</div>
@@ -230,7 +252,7 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
         <button data-layout="music" aria-pressed="false">Music</button>
         <button data-layout="spotify" aria-pressed="false">Spotify</button>
       </div>
-      <p class="hint">Drag an edge up or down, click a button, or pick Browser and drag the middle sideways.</p>
+      <p class="hint" id="hint">Hold <b>Right ⌘</b> and use your mouse or trackpad as the finger: move over an edge to roll it, click a button, or pick Browser and move sideways through the tabs. <button type="button" class="hapt" id="hapt" aria-pressed="true">🔊 Haptic sound on</button></p>
     </div>
   </div>
 </header>
@@ -414,7 +436,27 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
   const pad = document.getElementById('pad'), glow = document.getElementById('glow');
   const btnRow = document.getElementById('buttons'), center = document.getElementById('center');
   const toast = document.getElementById('toast');
-  const vibrate = ms => navigator.vibrate && navigator.vibrate(ms);
+  // ---- Haptics ----
+  // Browsers can't drive the Taptic Engine, so a detent is a very short click from Web Audio
+  // (plus a vibration on Android) and a firing button is a deeper thump with a tiny bump of the pad.
+  let audio = null, hapticSound = true;
+  function click(strong) {
+    if (navigator.vibrate) navigator.vibrate(strong ? 14 : 5);
+    if (!hapticSound) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === 'suspended') audio.resume();
+      const t = audio.currentTime, len = strong ? 0.035 : 0.012;
+      const buf = audio.createBuffer(1, Math.ceil(audio.sampleRate * len), audio.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, strong ? 3 : 6);
+      const src = audio.createBufferSource(); src.buffer = buf;
+      const f = audio.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = strong ? 900 : 2600;
+      const g = audio.createGain(); g.gain.setValueAtTime(strong ? 0.9 : 0.45, t);
+      src.connect(f).connect(g).connect(audio.destination); src.start(t);
+    } catch (_) {}
+    if (strong) { pad.classList.add('bump'); setTimeout(() => pad.classList.remove('bump'), 90); }
+  }
+  const vibrate = ms => click(ms >= 10);
 
   const playback = [['⏮','Previous'],['⏯','Play'],['⏭','Next']];
   const layouts = {
@@ -530,87 +572,255 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
     if (cap) cap.innerHTML = `${tabs[f][0]}<small>${f + 1} of ${tabs.length} · ${f === showing ? 'showing' : 'tap to open'}</small>`;
   }
 
-  // Pointer handling: same zones as the real pad
-  let drag = null;
-  function zoneAt(e) {
-    const t = e.target;
+  // ---- The finger ----
+  // Same rules as the app. A touch begins where the finger lands and is tracked until it lifts:
+  // wheels move relative to where it entered them, the button or card under it is highlighted,
+  // and a click acts on whatever is under the finger now. Two ways to be the finger:
+  //   - hold Right ⌘: the pointer is the finger while it's over the pad; a mouse click is a trackpad click;
+  //   - touch screens (and plain mouse drags): pointer down is the touch, pointer up the lift (a tap if it barely moved).
+  const finger = document.createElement('div'); finger.className = 'finger'; pad.appendChild(finger);
+  const prompt = document.getElementById('keyprompt'), pillKey = document.getElementById('pill-key');
+  const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  let held = false, touch = null, coast = null;
+
+  function zoneAtPoint(x, y) {
+    const t = document.elementFromPoint(x, y);
+    if (!t || !pad.contains(t)) return null;
     const w = t.closest('.wheel'); if (w) return {kind: 'wheel', side: w.dataset.side, el: w};
     const b = t.closest('.buttons button'); if (b) return {kind: 'button', el: b};
     if (t.closest('.center')) return {kind: 'center'};
     return null;
+  }
+  const same = (a, b) => a && b && a.kind === b.kind && a.el === b.el && a.side === b.side;
+  function highlight(z) {
+    pad.querySelectorAll('.wheel').forEach(w => w.classList.toggle('on', !!z && z.el === w));
+    btnRow.querySelectorAll('button').forEach(b => b.classList.toggle('press', !!z && z.el === b));
   }
   function moveGlow(e, z) {
     const b = pad.getBoundingClientRect();
     glow.style.left = (e.clientX - b.left) + 'px'; glow.style.top = (e.clientY - b.top) + 'px';
     glow.style.setProperty('--glow', z && z.kind === 'wheel' ? (z.side === 'left' ? 'rgba(255,179,71,.5)' : 'rgba(90,169,255,.5)') : 'rgba(169,139,255,.5)');
   }
+  function placeFinger(x, y) {
+    const b = pad.getBoundingClientRect();
+    finger.style.left = (x - b.left) + 'px'; finger.style.top = (y - b.top) + 'px';
+  }
 
-  pad.addEventListener('pointerdown', e => {
-    const z = zoneAt(e); if (!z) return;
-    pad.setPointerCapture(e.pointerId);
-    pad.classList.add('touching', 'dragging');
-    moveGlow(e, z);
-    drag = {z, x0: e.clientX, y0: e.clientY, start: z.kind === 'wheel' ? levels[z.side] : focus, moved: 0, path: []};
-    if (z.kind === 'wheel') z.el.classList.add('on');
-    if (z.kind === 'button') z.el.classList.add('press');
-  });
-  pad.addEventListener('pointermove', e => {
-    if (!drag) return;
-    moveGlow(e, drag.z);
-    drag.moved = Math.max(drag.moved, Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0));
-    if (drag.z.kind === 'wheel') {
-      const v = Math.max(0, Math.min(100, drag.start + (drag.y0 - e.clientY) * 0.35));
-      if (Math.floor(v / 5) !== Math.floor(levels[drag.z.side] / 5)) vibrate(4);
-      levels[drag.z.side] = v; drawWheel(drag.z.side);
-    } else if (drag.z.kind === 'center') {
-      if (layouts[current].center === 'tabs') {
-        const f = Math.max(0, Math.min(tabs.length - 1, drag.start - (e.clientX - drag.x0) / 60));
-        if (Math.round(f) !== Math.round(focus)) vibrate(4);
-        focus = f; layoutTabs();
-      } else if (layouts[current].center === 'np') {
-        if (drag.moved < 8) return;
-        const t = Math.max(0, Math.min(track.duration, track.pos + (e.clientX - drag.x0) / center.clientWidth * 120));
-        if (track.scrub !== null && Math.floor(t / 5) !== Math.floor(track.scrub / 5)) vibrate(4);
-        track.scrub = t; drawTrack();
-      } else {
-        const b = center.getBoundingClientRect();
-        drag.path.push(`${e.clientX - b.left},${e.clientY - b.top}`);
-        center.querySelector('path').setAttribute('d', 'M' + drag.path.join(' L'));
+  function begin(x, y) {
+    stopCoast();
+    const z = zoneAtPoint(x, y); if (!z) return;
+    touch = {z, x0: x, y0: y, x, y, moved: 0, path: [], v: 0, last: performance.now(), lastVal: null,
+             start: z.kind === 'wheel' ? levels[z.side] : focus};
+    touch.lastVal = touch.start;
+    pad.classList.add('touching');
+    moveGlow({clientX: x, clientY: y}, z); highlight(z);
+  }
+
+  function move(x, y) {
+    if (!touch) return begin(x, y);
+    const t = touch; t.x = x; t.y = y;
+    t.moved = Math.max(t.moved, Math.hypot(x - t.x0, y - t.y0));
+    const here = zoneAtPoint(x, y);
+    moveGlow({clientX: x, clientY: y}, t.z);
+    if (t.z.kind === 'wheel') {
+      setLevel(t.z.side, t.start + (t.y0 - y) * 0.35);
+      follow(t, levels[t.z.side]);
+    } else {
+      // Over the button row, the button a click would press lights up.
+      highlight(here && here.kind === 'button' ? here : null);
+      if (t.z.kind === 'center') {
+        const L = layouts[current];
+        if (L.center === 'tabs' && t.moved > 8) {
+          setFocus(Math.max(0, Math.min(tabs.length - 1, t.start - (x - t.x0) / 60)));
+          follow(t, focus);
+        } else if (L.center === 'np' && t.moved > 8) {
+          const v = Math.max(0, Math.min(track.duration, track.pos + (x - t.x0) / center.clientWidth * 120));
+          if (track.scrub !== null && Math.floor(v / 5) !== Math.floor(track.scrub / 5)) click(false);
+          track.scrub = v; drawTrack();
+        } else if (L.center === 'draw') {
+          const b = center.getBoundingClientRect();
+          t.path.push(`${x - b.left},${y - b.top}`);
+          const p = center.querySelector('path'); p && p.setAttribute('d', 'M' + t.path.join(' L'));
+        }
       }
     }
-  });
-  function end(e) {
-    if (!drag) return;
-    const {z, moved} = drag;
-    pad.classList.remove('touching', 'dragging');
-    pad.querySelectorAll('.wheel').forEach(w => w.classList.remove('on'));
-    if (z.kind === 'wheel') say(`${z.side === 'left' ? 'Brightness' : 'Volume'} ${Math.round(levels[z.side])}%`);
-    if (z.kind === 'button') {
-      setTimeout(() => z.el.classList.remove('press'), 180);
-      if (moved < 12) { ripple(e.clientX, e.clientY); vibrate(12); say(z.el.dataset.title); }
-    }
-    if (z.kind === 'center' && layouts[current].center === 'tabs') {
-      if (moved < 8) {
-        // Tap: the card under the pointer
-        const card = e.target.closest && e.target.closest('.tab');
-        const i = card ? [...center.querySelectorAll('.tab')].indexOf(card) : Math.round(focus);
-        focus = showing = i; ripple(e.clientX, e.clientY); vibrate(12); say(`Switched to “${tabs[i][0]}”`);
-      } else focus = Math.round(focus);
-      layoutTabs();
-    }
-    if (z.kind === 'center' && layouts[current].center === 'np') {
-      if (track.scrub !== null) { track.pos = track.scrub; track.scrub = null; vibrate(12); say(`Jumped to ${fmt(track.pos)}`); }
-      else if (moved < 8) { track.playing = !track.playing; ripple(e.clientX, e.clientY); vibrate(12); say(track.playing ? 'Playing' : 'Paused'); }
-      drawTrack();
-    }
-    if (z.kind === 'center' && layouts[current].center === 'draw') {
-      const p = center.querySelector('path'); setTimeout(() => p && p.setAttribute('d', ''), 400);
-      if (moved > 20) say('Shapes are coming soon');
-    }
-    drag = null;
   }
-  pad.addEventListener('pointerup', end);
-  pad.addEventListener('pointercancel', end);
+
+  // Smoothed speed of the tracked value, for flicks.
+  function follow(t, value) {
+    const now = performance.now(), dt = (now - t.last) / 1000;
+    if (dt < 0.001) return;
+    const inst = (value - t.lastVal) / dt;
+    t.v = dt > 0.1 ? inst : 0.6 * inst + 0.4 * t.v; t.lastVal = value; t.last = now;
+  }
+
+  function setLevel(side, v) {
+    v = Math.max(0, Math.min(100, v));
+    if (Math.floor(v / 5) !== Math.floor(levels[side] / 5)) {
+      click(false);
+      const w = pad.querySelector(`.wheel[data-side=${side}]`);
+      w.classList.add('tick'); setTimeout(() => w.classList.remove('tick'), 60);
+    }
+    levels[side] = v; drawWheel(side);
+  }
+  function setFocus(f) {
+    if (Math.round(f) !== Math.round(focus)) click(false);
+    focus = f; layoutTabs();
+  }
+
+  // Lift: a tap acts where the finger landed; a swipe settles, or coasts on if flicked.
+  function lift(tapAllowed) {
+    const t = touch; if (!t) return;
+    touch = null;
+    pad.classList.remove('touching');
+    highlight(null);
+    const isTap = tapAllowed && t.moved < 8;
+    const v = performance.now() - t.last < 60 ? t.v : 0;
+    const L = layouts[current];
+    if (t.z.kind === 'wheel') {
+      say(`${t.z.side === 'left' ? 'Brightness' : 'Volume'} ${Math.round(levels[t.z.side])}%`);
+      startCoast({side: t.z.side}, v);
+    } else if (t.z.kind === 'button' && isTap) {
+      fire(t.z.el, t.x, t.y);
+    } else if (t.z.kind === 'center') {
+      if (isTap) tapCenter(t.x, t.y);
+      else if (L.center === 'tabs') startCoast({tabs: true}, v);
+      else if (L.center === 'np' && track.scrub !== null) { track.pos = track.scrub; track.scrub = null; click(true); say(`Jumped to ${fmt(track.pos)}`); drawTrack(); }
+      if (L.center === 'draw') {
+        const p = center.querySelector('path'); setTimeout(() => p && p.setAttribute('d', ''), 400);
+        if (t.moved > 20) say('Shapes are coming soon');
+      }
+    }
+  }
+
+  // A physical click: whatever is under the finger now, however it got there.
+  function press(x, y) {
+    const t = touch, z = zoneAtPoint(x, y);
+    finger.classList.add('down'); setTimeout(() => finger.classList.remove('down'), 120);
+    if (!z) return;
+    if (z.kind === 'button') fire(z.el, x, y);
+    else if (z.kind === 'center') {
+      if (layouts[current].center === 'np' && track.scrub !== null) {
+        track.pos = track.scrub; track.scrub = null; click(true); say(`Jumped to ${fmt(track.pos)}`); drawTrack();
+      } else tapCenter(x, y);
+    }
+    // The click used this touch; a new one starts with the next movement.
+    if (t) { touch = null; pad.classList.remove('touching'); highlight(null); if (layouts[current].center === 'tabs') { focus = Math.round(focus); layoutTabs(); } }
+  }
+
+  function fire(el, x, y) {
+    el.classList.add('press'); setTimeout(() => el.classList.remove('press'), 180);
+    ripple(x, y); click(true); say(el.dataset.title);
+  }
+
+  function tapCenter(x, y) {
+    const L = layouts[current];
+    if (L.center === 'tabs') {
+      const el = document.elementFromPoint(x, y), card = el && el.closest('.tab');
+      const i = card ? [...center.querySelectorAll('.tab')].indexOf(card) : Math.round(focus);
+      focus = showing = i; layoutTabs(); ripple(x, y); click(true); say(`Switched to “${tabs[i][0]}”`);
+    } else if (L.center === 'np') {
+      track.playing = !track.playing; ripple(x, y); click(true); say(track.playing ? 'Playing' : 'Paused'); drawTrack();
+    } else {
+      ripple(x, y); say('A still tap here is a normal Mac click');
+    }
+  }
+
+  // Momentum: friction like the app (about a quarter second), settling on a notch.
+  function startCoast(kind, v) {
+    stopCoast();
+    const min = kind.tabs ? 4 : 80; // tabs per second, or level points per second
+    if (Math.abs(v) < min) { if (kind.tabs) { focus = Math.round(focus); layoutTabs(); } return; }
+    let last = performance.now();
+    const step = now => {
+      const dt = (now - last) / 1000; last = now;
+      v *= Math.exp(-dt / (kind.tabs ? 0.32 : 0.24));
+      if (kind.tabs) {
+        const f = Math.max(0, Math.min(tabs.length - 1, focus + v * dt)); setFocus(f);
+        if (f === 0 || f === tabs.length - 1 || Math.abs(v) < 1.2) return stopCoast();
+      } else {
+        const before = levels[kind.side]; setLevel(kind.side, before + v * dt);
+        if (levels[kind.side] === 0 || levels[kind.side] === 100 || Math.abs(v) < 6) return stopCoast();
+      }
+      coast.raf = requestAnimationFrame(step);
+    };
+    coast = {kind, raf: requestAnimationFrame(step)};
+  }
+  function stopCoast() {
+    if (!coast) return;
+    cancelAnimationFrame(coast.raf);
+    if (coast.kind.tabs) { const r = Math.round(focus); if (r !== focus) click(true); focus = r; layoutTabs(); }
+    coast = null;
+  }
+
+  // ---- Right ⌘ ----
+  function setHeld(on) {
+    if (held === on) return;
+    held = on;
+    pad.classList.toggle('idle', !on && fine);
+    pad.classList.toggle('live', on);
+    pillKey.textContent = on ? 'Right ⌘ held' : 'Right ⌘';
+    pillKey.classList.toggle('held', on);
+    updatePrompt();
+    if (on) { click(false); if (lastPointer && overPad(lastPointer)) { placeFinger(lastPointer.x, lastPointer.y); begin(lastPointer.x, lastPointer.y); } }
+    else lift(false);
+  }
+  function updatePrompt(text) {
+    if (!fine) { prompt.classList.add('hide'); return; }
+    prompt.innerHTML = text || 'Hold <kbd>Right ⌘</kbd> to use the pad<small>Your pointer becomes the finger · click = trackpad click</small>';
+    prompt.classList.toggle('hide', held && !text);
+  }
+  let lastPointer = null;
+  const overPad = p => { const b = pad.getBoundingClientRect(); return p.x >= b.left && p.x <= b.right && p.y >= b.top && p.y <= b.bottom; };
+
+  addEventListener('keydown', e => {
+    if (e.code === 'MetaRight') return setHeld(true);
+    if (e.code === 'MetaLeft' && !held) { updatePrompt('That’s the left ⌘. Hold the <kbd>Right ⌘</kbd><small>Next to the arrow keys</small>'); return; }
+    // Another key with ⌘ is a shortcut: the pad steps aside, like the app.
+    if (held && e.metaKey) setHeld(false);
+  });
+  addEventListener('keyup', e => {
+    if (e.code === 'MetaRight') setHeld(false);
+    if (e.code === 'MetaLeft' && !held) updatePrompt();
+  });
+  addEventListener('blur', () => setHeld(false));
+
+  addEventListener('pointermove', e => {
+    lastPointer = {x: e.clientX, y: e.clientY};
+    if (held && e.pointerType === 'mouse') {
+      if (overPad(lastPointer)) { placeFinger(e.clientX, e.clientY); move(e.clientX, e.clientY); }
+      else lift(false); // sliding off the pad lifts the finger
+    }
+  });
+  pad.addEventListener('pointerdown', e => {
+    if (held && e.pointerType === 'mouse') { e.preventDefault(); press(e.clientX, e.clientY); return; }
+    pad.setPointerCapture(e.pointerId);
+    pad.classList.add('dragging');
+    begin(e.clientX, e.clientY);
+  });
+  pad.addEventListener('pointermove', e => {
+    if (held && e.pointerType === 'mouse') return;
+    if (touch && pad.hasPointerCapture(e.pointerId)) move(e.clientX, e.clientY);
+  });
+  const up = e => {
+    if (held && e.pointerType === 'mouse') return;
+    pad.classList.remove('dragging');
+    lift(true);
+  };
+  pad.addEventListener('pointerup', up);
+  pad.addEventListener('pointercancel', e => { pad.classList.remove('dragging'); lift(false); });
+  pad.addEventListener('contextmenu', e => held && e.preventDefault());
+
+  const hapt = document.getElementById('hapt');
+  hapt.addEventListener('click', () => {
+    hapticSound = !hapticSound;
+    hapt.setAttribute('aria-pressed', hapticSound);
+    hapt.textContent = hapticSound ? '🔊 Haptic sound on' : '🔇 Haptic sound off';
+    if (hapticSound) click(true);
+  });
+  if (!fine) document.getElementById('hint').firstChild.textContent = 'Touch and drag an edge to roll it, tap a button, or pick Browser and swipe sideways through the tabs. ';
+  pad.classList.toggle('idle', fine);
+  updatePrompt();
 
   document.querySelectorAll('.switch button').forEach(b => b.addEventListener('click', () => {
     current = b.dataset.layout;
