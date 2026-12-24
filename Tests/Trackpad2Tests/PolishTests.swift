@@ -265,9 +265,16 @@ final class ControlPermissionTests: XCTestCase {
 }
 
 final class LegacySettingsTests: XCTestCase {
+    /// removePersistentDomain empties a domain but leaves its file behind, so delete that too.
+    private static func removeDomain(_ name: String) {
+        UserDefaults.standard.removePersistentDomain(forName: name)
+        let file = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Preferences/\(name).plist")
+        try? FileManager.default.removeItem(at: file)
+    }
+
     func testImportsOldDomainOnceAndNeverOverwrites() {
         let legacy = "trackpad2.tests.legacy.\(UUID().uuidString)", fresh = "trackpad2.tests.fresh.\(UUID().uuidString)"
-        defer { UserDefaults.standard.removePersistentDomain(forName: legacy); UserDefaults.standard.removePersistentDomain(forName: fresh) }
+        defer { [legacy, fresh].forEach(Self.removeDomain) }
         UserDefaults.standard.setPersistentDomain(["onboarded": true, "showHints": false], forName: legacy)
         let defaults = UserDefaults(suiteName: fresh)!
         AppSettings.importLegacySettings(into: defaults, from: legacy)
@@ -280,7 +287,7 @@ final class LegacySettingsTests: XCTestCase {
 
     func testSkipsWhenAlreadySetUp() {
         let fresh = "trackpad2.tests.fresh.\(UUID().uuidString)"
-        defer { UserDefaults.standard.removePersistentDomain(forName: fresh) }
+        defer { Self.removeDomain(fresh) }
         let defaults = UserDefaults(suiteName: fresh)!
         defaults.set(false, forKey: "onboarded")
         AppSettings.importLegacySettings(into: defaults, from: "no.such.domain.\(UUID().uuidString)")
