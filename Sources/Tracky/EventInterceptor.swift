@@ -1,0 +1,111 @@
+import AppKit
+
+/// Watches the trigger key and, while the pad is active, keeps one-finger pointer motion and clicks
+/// away from other apps. Scrolling, pinching and swipes are never touched.
+final class EventInterceptor {
+    /// Device-dependent modifier bit for the right Command key (NX_DEVICERCMDKEYMASK).
+    private static let rightCommandMask: UInt64 = 0x10
+
+    /// Called on the main thread when the pad turns on or off.
+    var onActiveChange: ((Bool) -> Void)?
+    /// Called on the main thread when the trackpad is physically clicked while the pad is active.
+    var onClick: (() -> Void)?
+
+    private(set) var isActive = false
+    private var keyHeld = false
+    /// Set when another key is pressed with the trigger (for example Right ⌘+C): the user is typing a shortcut.
+    private var cancelled = false
+    private var anchor = CGPoint.zero
+    /// Clicks swallowed while active, so their matching mouse-up is swallowed too and nothing else is.
+    private var swallowedButtons = Set<CGEventType.RawValue>()
+    private var tap: CFMachPort?
+
+    var isRunning: Bool { tap != nil }
+
+    /// Fails when the app lacks Accessibility permission.
+    func start() -> Bool {
+        guard tap == nil else { return true }
+        let types: [CGEventType] = [.flagsChanged, .keyDown, .mouseMoved,
+                                    .leftMouseDown, .leftMouseUp, .leftMouseDragged,
+                                    .rightMouseDown, .rightMouseUp, .rightMouseDragged]
+        let mask = types.reduce(CGEventMask(0)) { $0 | (1 << $1.rawValue) }
+        let refcon = Unmanaged.passUnretained(self).toOpaque()
+        guard let tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap,
+                                          options: .defaultTap, eventsOfInterest: mask,
+                                          callback: { _, type, event, refcon in
+                                              let me = Unmanaged<EventInterceptor>.fromOpaque(refcon!).takeUnretainedValue()
+                                              return me.handle(type, event)
+                                          }, userInfo: refcon) else { return false }
+        self.tap = tap
+        CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil, tap, 0), .commonModes)
+        CGEvent.tapEnable(tap: tap, enable: true)
+        return true
+    }
+
+    /// Always called on the main run loop.
+    private func handle(_ type: CGEventType, _ event: CGEvent) -> Unmanaged<CGEvent>? {
+        let pass = Unmanaged.passUnretained(event)
+        // Shortcuts the pad itself sends must reach the app and must not count as the user typing.
+        if SyntheticEvents.isSynthetic(event) { return pass }
+        switch type {
+        case .tapDisabledByTimeout, .tapDisabledByUserInput:
+            if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
+            return pass
+
+        case .flagsChanged:
+            let held = event.flags.rawValue & Self.rightCommandMask != 0
+            if held != keyHeld {
+                keyHeld = held
+                cancelled = false
+                update()
+            }
+            return pass
+
+        case .keyDown:
+            if keyHeld && !cancelled {
+                cancelled = true
+                update()
+            }
+            return pass
+
+        case .mouseMoved, .leftMouseDragged, .rightMouseDragged:
+            guard isActive else { return pass }
+            // Backup for the pointer detach in update(): put the cursor back if it moved anyway.
+            if hypot(event.location.x - anchor.x, event.location.y - anchor.y) > 0.5 {
+                CGWarpMouseCursorPosition(anchor)
+            }
+            return nil
+
+        case .leftMouseDown, .rightMouseDown:
+            guard isActive else { return pass }
+            swallowedButtons.insert(type.rawValue)
+            if type == .leftMouseDown { onClick?() }
+            return nil
+
+        case .leftMouseUp, .rightMouseUp:
+            let down: CGEventType = type == .leftMouseUp ? .leftMouseDown : .rightMouseDown
+            return swallowedButtons.remove(down.rawValue) != nil ? nil : pass
+
+        default:
+            return pass
+        }
+    }
+
+    private func update() {
+        let active = keyHeld && !cancelled
+        guard active != isActive else { return }
+        isActive = active
+        if active {
+            anchor = CGEvent(source: nil)?.location ?? .zero
+        }
+        // Detach the pointer from the trackpad while the pad is active.
+        CGAssociateMouseAndMouseCursorPosition(active ? 0 : 1)
+        onActiveChange?(active)
+    }
+
+    /// Restores normal pointer behaviour; call before quitting.
+    func shutdown() {
+        if isActive { CGAssociateMouseAndMouseCursorPosition(1) }
+        isActive = false
+    }
+}

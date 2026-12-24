@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tracky: your trackpad, as a control pad</title>
+<meta name="description" content="Hold Right ⌘ and your Mac's trackpad becomes a control pad: brightness and volume wheels, app buttons and a Cover Flow of your browser tabs.">
+<meta property="og:title" content="Tracky">
+<meta property="og:description" content="Hold Right ⌘. Your trackpad becomes a control pad.">
+<meta property="og:image" content="media/browser.png">
+<style>
+:root{
+  --bg:#0b0a10;--ink:#f3f1f8;--soft:#b8b3c6;--line:rgba(255,255,255,.09);
+  --amber:#ffb347;--blue:#5aa9ff;--violet:#a98bff;
+  --card:rgba(255,255,255,.04);--radius:22px;
+}
+*{box-sizing:border-box;min-width:0;margin:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+img,video{display:block;max-width:100%}
+a{color:inherit}
+code,pre{font:14px/1.5 ui-monospace,"SF Mono",Menlo,monospace}
+.wrap{width:min(1120px,100% - 40px);margin-inline:auto}
+
+/* Ambient light that follows the pointer */
+.ambient{position:fixed;inset:0;pointer-events:none;z-index:-1;
+  background:
+    radial-gradient(600px circle at var(--mx,30%) var(--my,20%),rgba(169,139,255,.16),transparent 60%),
+    radial-gradient(800px circle at 10% 90%,rgba(255,179,71,.08),transparent 60%),
+    radial-gradient(800px circle at 95% 60%,rgba(90,169,255,.09),transparent 60%)}
+
+nav{position:sticky;top:0;z-index:10;backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);background:rgba(11,10,16,.6);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:24px;height:60px}
+.brand{font-weight:700;font-size:18px;text-decoration:none;display:flex;gap:8px;align-items:center}
+.brand i{font-style:normal;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(135deg,var(--amber),var(--violet) 55%,var(--blue));font-size:14px}
+nav .links{display:flex;gap:22px;margin-left:auto;font-size:15px;color:var(--soft)}
+nav .links a{text-decoration:none}nav .links a:hover{color:var(--ink)}
+@media (max-width:720px){nav .links a:not(.cta){display:none}}
+
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:999px;font-weight:600;text-decoration:none;border:1px solid var(--line);transition:transform .2s,background .2s}
+.btn:hover{transform:translateY(-1px)}
+.btn.primary{background:var(--ink);color:#111;border-color:transparent}
+.btn.small{padding:7px 14px;font-size:14px}
+
+header.hero{padding:90px 0 40px;text-align:center}
+.kbd{display:inline-block;padding:2px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.25);border-bottom-width:3px;background:rgba(255,255,255,.06);font-weight:600;font-size:.9em}
+h1{font-size:clamp(38px,6vw,66px);line-height:1.03;letter-spacing:-.035em;font-weight:800}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--amber),#ff6fa8 35%,var(--violet) 65%,var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{max-width:620px;margin:22px auto 32px;color:var(--soft);font-size:clamp(17px,2vw,20px)}
+.hero .actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.meta{margin-top:16px;font-size:14px;color:var(--soft)}
+
+/* Interactive pad */
+.stage{margin:56px auto 0;max-width:860px;perspective:1600px}
+.device{position:relative;border-radius:30px;padding:16px;background:linear-gradient(160deg,#ff9a56,#e0457b 35%,#7b4ddb 70%,#3f8cff);box-shadow:0 40px 120px -30px rgba(123,77,219,.6)}
+.pill{position:absolute;top:-18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:rgba(20,16,26,.85);border:1px solid rgba(255,255,255,.14);font-weight:600;font-size:14px;white-space:nowrap;backdrop-filter:blur(10px)}
+.pill small{font-weight:600;font-size:12px;color:var(--soft);background:rgba(255,255,255,.08);border-radius:999px;padding:2px 8px}
+.pad{position:relative;display:grid;grid-template-columns:72px 1fr 72px;gap:14px;padding:18px 14px;border-radius:22px;aspect-ratio:1.8;background:rgba(22,18,28,.82);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.12);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.pad.dragging{cursor:grabbing}
+.glow{position:absolute;width:220px;height:220px;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);opacity:0;transition:opacity .25s;background:radial-gradient(circle,var(--glow,rgba(169,139,255,.55)),transparent 65%);mix-blend-mode:screen}
+.pad.touching .glow{opacity:1}
+.ripple{position:absolute;width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.8);pointer-events:none;transform:translate(-50%,-50%);animation:ripple .6s ease-out forwards}
+@keyframes ripple{to{width:140px;height:140px;opacity:0;border-width:1px}}
+
+.wheel{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:16px;transition:background .2s}
+.wheel.on{background:rgba(255,255,255,.04)}
+.wheel .icon{font-size:15px;height:20px;opacity:.75}
+.drum{position:relative;flex:1;width:100%;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 25%,#000 75%,transparent);mask:linear-gradient(transparent,#000 25%,#000 75%,transparent)}
+.drum span{position:absolute;left:0;right:0;text-align:center;font-size:11px;font-weight:600;color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums}
+.drum span.tick{font-size:0}.drum span.tick::after{content:"";display:block;margin:auto;width:11px;height:2px;border-radius:2px;background:rgba(255,255,255,.45)}
+.band{position:absolute;left:6px;right:6px;top:50%;transform:translateY(-50%);height:30px;border-radius:999px;display:grid;place-items:center;font-weight:700;font-size:15px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);font-variant-numeric:tabular-nums;transition:background .2s,box-shadow .2s,border-color .2s}
+.wheel.on .band{background:color-mix(in srgb,var(--tint) 55%,transparent);border-color:var(--tint);box-shadow:0 0 22px var(--tint)}
+.wheel.left{--tint:var(--amber)}.wheel.right{--tint:var(--blue)}
+
+.middle{display:flex;flex-direction:column;gap:14px}
+.buttons{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.buttons button{all:unset;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);font-size:11.5px;font-weight:600;color:rgba(255,255,255,.75);transition:transform .15s,background .2s,box-shadow .2s;text-align:center;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.buttons button b{font-size:18px;line-height:1.2;color:#fff}
+.buttons button.press{transform:scale(.93);background:rgba(169,139,255,.35);box-shadow:0 0 24px rgba(169,139,255,.6)}
+.center{position:relative;flex:1;border-radius:16px;overflow:hidden}
+.draw{position:absolute;inset:0;border:1.5px dashed rgba(255,255,255,.15);border-radius:16px;display:grid;place-items:center;color:rgba(255,255,255,.4);font-weight:600;font-size:14px}
+.draw svg{position:absolute;inset:0;width:100%;height:100%}
+.flow{position:absolute;inset:0;perspective:700px;-webkit-mask:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.tab{position:absolute;left:50%;top:44%;width:58%;aspect-ratio:1.6;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.45);transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .45s,box-shadow .3s;-webkit-box-reflect:below 4px linear-gradient(transparent 65%,rgba(255,255,255,.22))}
+.tab .hd{height:18%;background:var(--h)}
+.tab .ln{margin:7% 8% 0;height:6%;width:52%;border-radius:4px;background:#e1e1e6}
+.tab .ln.s{width:34%}
+.tab .im{position:absolute;right:7%;top:28%;width:30%;height:38%;border-radius:8px;background:color-mix(in srgb,var(--h) 40%,#fff)}
+.tab .cap{position:absolute;inset:auto 0 0;padding:16px 10px 7px;background:linear-gradient(transparent,rgba(0,0,0,.7));color:#fff;font-size:11px;font-weight:600;line-height:1.2}
+.tab .cap small{display:block;font-weight:500;opacity:.7;font-size:9.5px}
+.tab.focus{box-shadow:0 0 0 1.5px rgba(255,255,255,.7),0 0 30px color-mix(in srgb,var(--h) 70%,transparent)}
+.tab .dot{position:absolute;top:7px;right:8px;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 6px #fff;display:none}
+.tab.showing .dot{display:block}
+.caption{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:13px;font-weight:700}
+.caption small{display:block;font-weight:500;color:var(--soft);font-size:11.5px}
+
+.switch{display:flex;gap:6px;justify-content:center;margin-top:28px;flex-wrap:wrap}
+.switch button{all:unset;min-width:0;cursor:pointer;padding:8px 16px;border-radius:999px;border:1px solid var(--line);font-size:14px;font-weight:600;color:var(--soft);transition:.2s}
+.switch button[aria-pressed=true]{background:var(--ink);color:#111;border-color:transparent}
+.hint{text-align:center;color:var(--soft);font-size:14px;margin-top:14px}
+@media (max-width:640px){
+  .pad{grid-template-columns:44px 1fr 44px;gap:8px;padding:12px 8px;aspect-ratio:1.05}
+  .buttons{gap:5px}.buttons button{font-size:0;padding:9px 2px}.buttons button b{font-size:17px}
+  .band{font-size:13px;height:26px;left:2px;right:2px}
+  .tab{width:72%}
+}
+.toast{position:absolute;left:50%;bottom:-54px;transform:translateX(-50%);padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.09);border:1px solid var(--line);font-size:14px;font-weight:600;opacity:0;transition:opacity .25s,bottom .25s;white-space:nowrap}
+.toast.show{opacity:1;bottom:-48px}
+
+section{padding:120px 0 0}
+.eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--violet);font-weight:700;margin-bottom:10px}
+h2{font-size:clamp(30px,4.4vw,48px);line-height:1.08;letter-spacing:-.025em;font-weight:800;max-width:720px}
+.sub{color:var(--soft);max-width:620px;margin-top:14px;font-size:18px}
+
+.feature{display:grid;grid-template-columns:1fr 1.25fr;gap:56px;align-items:center;margin-top:72px}
+.feature:nth-child(even) .media{order:-1}
+.feature h3{font-size:26px;letter-spacing:-.015em;margin-bottom:10px}
+.feature p{color:var(--soft)}
+.feature ul{margin-top:16px;padding-left:0;list-style:none;color:var(--soft);display:grid;gap:8px}
+.feature li::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--violet);margin-right:10px;vertical-align:middle}
+.media{border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);background:#000;box-shadow:0 30px 80px -40px rgba(0,0,0,.9)}
+.media video{width:100%;height:auto}
+@media (max-width:860px){.feature{grid-template-columns:1fr;gap:24px}.feature:nth-child(even) .media{order:0}}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:48px}
+.tile{padding:24px;border-radius:var(--radius);background:var(--card);border:1px solid var(--line);transition:transform .3s,border-color .3s}
+.tile:hover{transform:translateY(-3px);border-color:rgba(169,139,255,.4)}
+.tile .ic{font-size:24px;margin-bottom:12px}
+.tile h4{font-size:17px;margin-bottom:6px}
+.tile p{color:var(--soft);font-size:15px}
+
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:48px}
+.gallery figure{border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);cursor:zoom-in;transition:transform .3s}
+.gallery figure:hover{transform:scale(1.015)}
+.gallery figcaption{padding:12px 16px;font-size:14px;color:var(--soft);background:var(--card)}
+dialog{border:0;padding:0;background:transparent;max-width:min(1240px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.8);backdrop-filter:blur(6px)}
+dialog img{border-radius:18px}
+
+table{width:100%;border-collapse:collapse;margin-top:40px;font-size:16px}
+th,td{text-align:left;padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:600;font-size:14px}
+td:first-child{font-weight:600;white-space:nowrap}
+.scroll{overflow-x:auto}
+
+.steps{counter-reset:s;display:grid;gap:16px;margin-top:40px}
+.step{counter-increment:s;display:grid;grid-template-columns:44px 1fr;gap:16px;padding:22px;border-radius:var(--radius);background:var(--card);border:1px solid var(--line)}
+.step::before{content:counter(s);width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:linear-gradient(135deg,var(--amber),var(--violet))}
+.step h4{font-size:17px;margin-bottom:6px}
+.step p,.step li{color:var(--soft);font-size:15px}
+.step ul{margin-top:8px;padding-left:18px}
+.copy{display:flex;align-items:center;gap:10px;margin-top:12px;padding:12px 14px;border-radius:14px;background:#000;border:1px solid var(--line)}
+.copy code{flex:1;overflow-x:auto;white-space:nowrap;color:#dcd6f7}
+.copy button{all:unset;cursor:pointer;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.1)}
+
+footer{margin-top:140px;padding:40px 0 60px;border-top:1px solid var(--line);color:var(--soft);font-size:14px}
+footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
+
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .8s,transform .8s cubic-bezier(.2,.8,.2,1)}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.reveal{opacity:1;transform:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="ambient" aria-hidden="true"></div>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><i>☝︎</i>Tracky</a>
+    <div class="links">
+      <a href="#try">Try it</a>
+      <a href="#features">Features</a>
+      <a href="#apps">Apps</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/ankitsny/tracky">GitHub</a>
+      <a class="btn small primary cta" href="https://github.com/ankitsny/tracky/releases/latest">Download</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>Hold <span class="kbd">Right ⌘</span>.<br><em>Your trackpad becomes a control pad.</em></h1>
+    <p class="lede">Brightness and volume wheels on the edges, buttons for the app you're using, and your browser tabs in Cover Flow. Let go of the key and it's a normal trackpad again.</p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/ankitsny/tracky/releases/latest">Download for Mac</a>
+      <a class="btn" href="#try">Try it here ↓</a>
+    </div>
+    <p class="meta">Free and open source · macOS 14 or later · Built-in trackpad or Magic Trackpad</p>
+
+    <div class="stage" id="try">
+      <div class="device">
+        <div class="pill" id="pill"><span id="pill-icon">✨</span><span id="pill-name">Everywhere</span><small>Right ⌘</small></div>
+        <div class="pad" id="pad" role="application" aria-label="Interactive Tracky pad. Drag the edges to change levels, click buttons, and in Browser mode drag the middle to move through tabs.">
+          <div class="glow" id="glow"></div>
+          <div class="wheel left" data-side="left">
+            <div class="icon">☀️</div>
+            <div class="drum"></div>
+            <div class="band">62</div>
+          </div>
+          <div class="middle">
+            <div class="buttons" id="buttons"></div>
+            <div class="center" id="center"></div>
+          </div>
+          <div class="wheel right" data-side="right">
+            <div class="icon">🔊</div>
+            <div class="drum"></div>
+            <div class="band">40</div>
+          </div>
+        </div>
+        <div class="toast" id="toast"></div>
+      </div>
+      <div class="switch" role="group" aria-label="App in front">
+        <button data-layout="everywhere" aria-pressed="true">Everywhere</button>
+        <button data-layout="browser" aria-pressed="false">Browser</button>
+        <button data-layout="music" aria-pressed="false">Music</button>
+        <button data-layout="spotify" aria-pressed="false">Spotify</button>
+      </div>
+      <p class="hint">Drag an edge up or down, click a button, or pick Browser and drag the middle sideways.</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="features">
+    <p class="eyebrow reveal">Features</p>
+    <h2 class="reveal">Everything is one touch away.</h2>
+    <p class="sub reveal">The cursor stays still while you hold the key, so nothing gets clicked by accident. Two-finger scrolling, pinching and desktop swipes keep working as usual.</p>
+
+    <div class="feature reveal">
+      <div>
+        <h3>Wheels you can feel</h3>
+        <p>The left edge is brightness and the right edge is volume, in every app. Each one rolls like an iOS picker, and you feel a click in the trackpad every 5%.</p>
+        <ul><li>Uses the Force Touch trackpad's Taptic Engine</li><li>Moves relative to where you start, so it never jumps</li><li>Glows amber for brightness and blue for volume</li></ul>
+      </div>
+      <div class="media"><video src="media/wheels.mp4" poster="media/wheels-poster.png" muted loop playsinline preload="metadata" aria-label="Rolling the volume and brightness wheels"></video></div>
+    </div>
+
+    <div class="feature reveal">
+      <div>
+        <h3>Your tabs, in Cover Flow</h3>
+        <p>In Safari, Chrome or Edge, the middle of the pad shows the front window's tabs. Swipe through them and feel each one pass, then tap or click to switch.</p>
+        <ul><li>Shows page previews of tabs you've visited</li><li>Previews stay in memory and are never saved</li><li>Works the same in Safari, Chrome and Edge</li></ul>
+      </div>
+      <div class="media"><video src="media/tabs.mp4" poster="media/tabs-poster.png" muted loop playsinline preload="metadata" aria-label="Swiping through browser tabs and selecting one"></video></div>
+    </div>
+
+    <div class="feature reveal">
+      <div>
+        <h3>Buttons that fit the app</h3>
+        <p>The top row changes with the app in front: playback in Music and Spotify, navigation in browsers, Mission Control everywhere else.</p>
+        <ul><li>Each press gives a firm click and a ripple</li><li>Shortcuts like Right ⌘+C still work as normal</li></ul>
+      </div>
+      <div class="media"><video src="media/buttons.mp4" poster="media/buttons-poster.png" muted loop playsinline preload="metadata" aria-label="Pressing Play, Next and Previous"></video></div>
+    </div>
+
+    <div class="feature reveal">
+      <div>
+        <h3>It follows the app in front</h3>
+        <p>Switch apps and the next time you hold the key, the pad shows that app's controls, with its name and icon on top.</p>
+      </div>
+      <div class="media"><video src="media/apps.mp4" poster="media/apps-poster.png" muted loop playsinline preload="metadata" aria-label="The pad changing between Everywhere, Edge, Music and Spotify"></video></div>
+    </div>
+
+    <div class="grid">
+      <div class="tile reveal"><div class="ic">🖱️</div><h4>Cursor stays put</h4><p>One-finger movement and clicks go to the pad, not the app under the pointer.</p></div>
+      <div class="tile reveal"><div class="ic">✌️</div><h4>Gestures still work</h4><p>Two or more fingers go straight to macOS: scroll, pinch, swipe between desktops.</p></div>
+      <div class="tile reveal"><div class="ic">⌨️</div><h4>Shortcuts win</h4><p>Press another key with Right ⌘ and the pad steps aside for the shortcut.</p></div>
+      <div class="tile reveal"><div class="ic">💫</div><h4>Touch light</h4><p>A soft glow follows your finger and every tap sends out a ripple.</p></div>
+      <div class="tile reveal"><div class="ic">🔁</div><h4>Updates keep permissions</h4><p>Every release has the same signature, so macOS never asks again after an update.</p></div>
+      <div class="tile reveal"><div class="ic">🔒</div><h4>Private</h4><p>No account, no analytics, no network. Nothing is written to disk.</p></div>
+    </div>
+  </section>
+
+  <section id="apps">
+    <p class="eyebrow reveal">Apps</p>
+    <h2 class="reveal">Ready-made pads for the apps you use most.</h2>
+    <div class="scroll reveal">
+      <table>
+        <thead><tr><th>App in front</th><th>Top row</th><th>Middle</th></tr></thead>
+        <tbody>
+          <tr><td>Safari, Chrome, Edge</td><td>Back · Forward · Reload · New Tab · Close · Reopen</td><td>Tab carousel</td></tr>
+          <tr><td>Music</td><td>Previous · Play/Pause · Next · Favorite · Shuffle</td><td>Drawing area</td></tr>
+          <tr><td>Spotify</td><td>Previous · Play/Pause · Next · Like · Shuffle · Repeat</td><td>Drawing area</td></tr>
+          <tr><td>Any other app</td><td>Previous · Play/Pause · Next · Mission Control · Show Desktop</td><td>Drawing area</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="sub reveal">The edges are always brightness and volume. Recognizing shapes in the drawing area is coming next.</p>
+
+    <div class="gallery">
+      <figure class="reveal"><img src="media/browser.png" alt="Edge pad with the tab carousel" loading="lazy"><figcaption>Edge: tabs in Cover Flow</figcaption></figure>
+      <figure class="reveal"><img src="media/volume.png" alt="Everywhere pad while rolling the volume wheel" loading="lazy"><figcaption>Rolling the volume wheel</figcaption></figure>
+      <figure class="reveal"><img src="media/music.png" alt="Music pad pressing Play" loading="lazy"><figcaption>Music: pressing Play</figcaption></figure>
+      <figure class="reveal"><img src="media/spotify.png" alt="Spotify pad" loading="lazy"><figcaption>Spotify</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="install">
+    <p class="eyebrow reveal">Install</p>
+    <h2 class="reveal">Running in a minute.</h2>
+    <div class="steps">
+      <div class="step reveal"><div>
+        <h4>Install</h4>
+        <p>Paste this in Terminal. It installs Tracky in Applications, or updates it.</p>
+        <div class="copy"><code id="cmd">curl -fsSL https://raw.githubusercontent.com/ankitsny/tracky/main/scripts/install.sh | sh</code><button type="button" data-copy="cmd">Copy</button></div>
+        <p style="margin-top:10px">Or download <a href="https://github.com/ankitsny/tracky/releases/latest">Tracky.dmg</a> and drag Tracky to Applications. Then right-click it and choose Open the first time, because it isn't signed with an Apple Developer ID.</p>
+      </div></div>
+      <div class="step reveal"><div>
+        <h4>Allow trackpad access</h4>
+        <p>In System Settings › Privacy &amp; Security, turn on Tracky under:</p>
+        <ul><li><b>System &amp; App Protection Override</b> on macOS 27.3 and later</li><li><b>Device Control and Data Access</b> on macOS 27.0 to 27.2</li><li><b>Accessibility</b> on macOS 14 to 26</li></ul>
+      </div></div>
+      <div class="step reveal"><div>
+        <h4>Optional: tabs and previews</h4>
+        <p>Click OK when macOS asks whether Tracky may control your browser. Turn on Screen Recording to see page previews on the tab cards.</p>
+      </div></div>
+      <div class="step reveal"><div>
+        <h4>Hold Right ⌘</h4>
+        <p>The pad appears. Roll an edge, press a button, swipe through tabs. Let go and your trackpad is back to normal.</p>
+      </div></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Tracky · open source on <a href="https://github.com/ankitsny/tracky">GitHub</a></span>
+    <span>Uses private macOS frameworks, so it isn't on the Mac App Store.</span>
+  </div>
+</footer>
+
+<dialog id="zoom"><img alt=""></dialog>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Pointer-following ambient light
+  addEventListener('pointermove', e => {
+    document.documentElement.style.setProperty('--mx', e.clientX + 'px');
+    document.documentElement.style.setProperty('--my', e.clientY + 'px');
+  }, {passive: true});
+
+  // Reveal on scroll, and play feature videos only while visible
+  const io = new IntersectionObserver(entries => {
+    for (const e of entries) {
+      if (e.isIntersecting) e.target.classList.add('in');
+      const v = e.target.querySelector && e.target.querySelector('video');
+      if (v && !reduce) e.isIntersecting ? v.play().catch(() => {}) : v.pause();
+    }
+  }, {threshold: 0.25});
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+  // Copy buttons
+  document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent); b.textContent = 'Copied'; }
+    catch { b.textContent = 'Select & copy'; }
+    setTimeout(() => b.textContent = 'Copy', 1600);
+  }));
+
+  // Screenshot zoom
+  const zoom = document.getElementById('zoom');
+  document.querySelectorAll('.gallery figure').forEach(f => f.addEventListener('click', () => {
+    const img = f.querySelector('img');
+    zoom.querySelector('img').src = img.src; zoom.querySelector('img').alt = img.alt;
+    zoom.showModal();
+  }));
+  zoom.addEventListener('click', () => zoom.close());
+
+  // ---- Interactive pad ----
+  const pad = document.getElementById('pad'), glow = document.getElementById('glow');
+  const btnRow = document.getElementById('buttons'), center = document.getElementById('center');
+  const toast = document.getElementById('toast');
+  const vibrate = ms => navigator.vibrate && navigator.vibrate(ms);
+
+  const playback = [['⏮','Previous'],['⏯','Play'],['⏭','Next']];
+  const layouts = {
+    everywhere: {name:'Everywhere', icon:'✨', buttons:[...playback,['▦','Spaces'],['▭','Desktop']], center:'draw'},
+    browser: {name:'Edge', icon:'🌐', buttons:[['‹','Back'],['›','Forward'],['↻','Reload'],['+','New Tab'],['×','Close'],['↺','Reopen']], center:'tabs'},
+    music: {name:'Music', icon:'🎵', buttons:[...playback,['☆','Favorite'],['⤨','Shuffle']], center:'draw'},
+    spotify: {name:'Spotify', icon:'🎧', buttons:[...playback,['♡','Like'],['⤨','Shuffle'],['⟳','Repeat']], center:'draw'},
+  };
+  const tabs = [['Weekly planning','notes.example.com','#7c6cf0'],['Design review','design.example.org','#e0a23a'],
+    ['Recipes · Pasta','recipes.example.net','#e0567a'],['Weather','weather.example.com','#5bc983'],
+    ['Trail maps','maps.example.org','#4cc3d9'],['Photo library','photos.example.com','#4f7df0'],
+    ['Reading list','read.example.net','#9b6cf0'],['Flight status','travel.example.com','#f07c4f']];
+
+  let showing = 3, focus = 3, current = 'everywhere';
+  const levels = {left: 62, right: 40};
+
+  function say(text) {
+    toast.textContent = text; toast.classList.add('show');
+    clearTimeout(say.t); say.t = setTimeout(() => toast.classList.remove('show'), 1300);
+  }
+  function ripple(x, y) {
+    const r = document.createElement('span'); r.className = 'ripple';
+    const b = pad.getBoundingClientRect(); r.style.left = (x - b.left) + 'px'; r.style.top = (y - b.top) + 'px';
+    pad.appendChild(r); r.addEventListener('animationend', () => r.remove());
+  }
+
+  // Wheels
+  const ROW = 18; // px per 5% row
+  function drawWheel(side) {
+    const w = pad.querySelector(`.wheel[data-side=${side}]`), drum = w.querySelector('.drum');
+    const h = drum.clientHeight, v = levels[side];
+    drum.innerHTML = '';
+    for (let i = 0; i <= 20; i++) {
+      const y = h / 2 + (v / 5 - i) * ROW;
+      if (y < -10 || y > h + 10) continue;
+      const near = Math.abs(i * 5 - v) < 6;
+      const s = document.createElement('span');
+      if (i % 2) s.className = 'tick'; else s.textContent = i * 5;
+      s.style.top = (y - 8) + 'px'; s.style.opacity = near ? 0 : Math.max(0.15, 1 - Math.abs(y - h / 2) / (h / 2));
+      drum.appendChild(s);
+    }
+    w.querySelector('.band').textContent = Math.round(v);
+    w.querySelector('.icon').textContent = side === 'left' ? (v < 50 ? '🔅' : '☀️') : (v < 1 ? '🔇' : v < 34 ? '🔈' : v < 67 ? '🔉' : '🔊');
+  }
+
+  // Buttons and centre
+  function render() {
+    const L = layouts[current];
+    document.getElementById('pill-name').textContent = L.name;
+    document.getElementById('pill-icon').textContent = L.icon;
+    btnRow.innerHTML = '';
+    L.buttons.forEach(([g, t]) => {
+      const b = document.createElement('button'); b.type = 'button';
+      b.innerHTML = `<b>${g}</b>${t}`; b.dataset.title = t; btnRow.appendChild(b);
+    });
+    center.innerHTML = '';
+    if (L.center === 'tabs') {
+      const flow = document.createElement('div'); flow.className = 'flow'; center.appendChild(flow);
+      tabs.forEach(([t, host, h], i) => {
+        const el = document.createElement('div'); el.className = 'tab'; el.style.setProperty('--h', h);
+        el.innerHTML = `<div class="hd"></div><div class="ln"></div><div class="ln"></div><div class="ln s"></div><div class="im"></div><i class="dot"></i><div class="cap">${t}<small>${host}</small></div>`;
+        flow.appendChild(el);
+      });
+      const cap = document.createElement('div'); cap.className = 'caption'; center.appendChild(cap);
+      layoutTabs();
+    } else {
+      center.innerHTML = '<div class="draw"><svg aria-hidden="true"><path fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 6px #a98bff)"/></svg><span>✍︎ Draw a shape</span></div>';
+    }
+    drawWheel('left'); drawWheel('right');
+  }
+
+  function layoutTabs() {
+    const cards = center.querySelectorAll('.tab');
+    const W = center.clientWidth;
+    cards.forEach((el, i) => {
+      const d = i - focus, a = Math.abs(d), s = Math.sign(d);
+      const x = a < 1 ? d * W * 0.4 : s * (W * 0.4 + (a - 1) * W * 0.035);
+      const rot = -s * Math.min(a, 1) * 50;
+      const scale = 1 - Math.min(a, 1) * 0.42;
+      el.style.transform = `translate(-50%,-50%) translateX(${x}px) rotateY(${rot}deg) scale(${scale})`;
+      el.style.zIndex = 100 - Math.round(a * 10);
+      el.style.opacity = Math.max(0, Math.min(1, 3.6 - a));
+      el.classList.toggle('focus', Math.round(focus) === i);
+      el.classList.toggle('showing', showing === i);
+    });
+    const f = Math.round(focus), cap = center.querySelector('.caption');
+    if (cap) cap.innerHTML = `${tabs[f][0]}<small>${f + 1} of ${tabs.length} · ${f === showing ? 'showing' : 'tap to open'}</small>`;
+  }
+
+  // Pointer handling: same zones as the real pad
+  let drag = null;
+  function zoneAt(e) {
+    const t = e.target;
+    const w = t.closest('.wheel'); if (w) return {kind: 'wheel', side: w.dataset.side, el: w};
+    const b = t.closest('.buttons button'); if (b) return {kind: 'button', el: b};
+    if (t.closest('.center')) return {kind: 'center'};
+    return null;
+  }
+  function moveGlow(e, z) {
+    const b = pad.getBoundingClientRect();
+    glow.style.left = (e.clientX - b.left) + 'px'; glow.style.top = (e.clientY - b.top) + 'px';
+    glow.style.setProperty('--glow', z && z.kind === 'wheel' ? (z.side === 'left' ? 'rgba(255,179,71,.5)' : 'rgba(90,169,255,.5)') : 'rgba(169,139,255,.5)');
+  }
+
+  pad.addEventListener('pointerdown', e => {
+    const z = zoneAt(e); if (!z) return;
+    pad.setPointerCapture(e.pointerId);
+    pad.classList.add('touching', 'dragging');
+    moveGlow(e, z);
+    drag = {z, x0: e.clientX, y0: e.clientY, start: z.kind === 'wheel' ? levels[z.side] : focus, moved: 0, path: []};
+    if (z.kind === 'wheel') z.el.classList.add('on');
+    if (z.kind === 'button') z.el.classList.add('press');
+  });
+  pad.addEventListener('pointermove', e => {
+    if (!drag) return;
+    moveGlow(e, drag.z);
+    drag.moved = Math.max(drag.moved, Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0));
+    if (drag.z.kind === 'wheel') {
+      const v = Math.max(0, Math.min(100, drag.start + (drag.y0 - e.clientY) * 0.35));
+      if (Math.floor(v / 5) !== Math.floor(levels[drag.z.side] / 5)) vibrate(4);
+      levels[drag.z.side] = v; drawWheel(drag.z.side);
+    } else if (drag.z.kind === 'center') {
+      if (layouts[current].center === 'tabs') {
+        const f = Math.max(0, Math.min(tabs.length - 1, drag.start - (e.clientX - drag.x0) / 60));
+        if (Math.round(f) !== Math.round(focus)) vibrate(4);
+        focus = f; layoutTabs();
+      } else {
+        const b = center.getBoundingClientRect();
+        drag.path.push(`${e.clientX - b.left},${e.clientY - b.top}`);
+        center.querySelector('path').setAttribute('d', 'M' + drag.path.join(' L'));
+      }
+    }
+  });
+  function end(e) {
+    if (!drag) return;
+    const {z, moved} = drag;
+    pad.classList.remove('touching', 'dragging');
+    pad.querySelectorAll('.wheel').forEach(w => w.classList.remove('on'));
+    if (z.kind === 'wheel') say(`${z.side === 'left' ? 'Brightness' : 'Volume'} ${Math.round(levels[z.side])}%`);
+    if (z.kind === 'button') {
+      setTimeout(() => z.el.classList.remove('press'), 180);
+      if (moved < 12) { ripple(e.clientX, e.clientY); vibrate(12); say(z.el.dataset.title); }
+    }
+    if (z.kind === 'center' && layouts[current].center === 'tabs') {
+      if (moved < 8) {
+        // Tap: the card under the pointer
+        const card = e.target.closest && e.target.closest('.tab');
+        const i = card ? [...center.querySelectorAll('.tab')].indexOf(card) : Math.round(focus);
+        focus = showing = i; ripple(e.clientX, e.clientY); vibrate(12); say(`Switched to “${tabs[i][0]}”`);
+      } else focus = Math.round(focus);
+      layoutTabs();
+    }
+    if (z.kind === 'center' && layouts[current].center === 'draw') {
+      const p = center.querySelector('path'); setTimeout(() => p && p.setAttribute('d', ''), 400);
+      if (moved > 20) say('Shapes are coming soon');
+    }
+    drag = null;
+  }
+  pad.addEventListener('pointerup', end);
+  pad.addEventListener('pointercancel', end);
+
+  document.querySelectorAll('.switch button').forEach(b => b.addEventListener('click', () => {
+    current = b.dataset.layout;
+    document.querySelectorAll('.switch button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    render();
+  }));
+  addEventListener('resize', () => { drawWheel('left'); drawWheel('right'); if (layouts[current].center === 'tabs') layoutTabs(); });
+
+  // Deep link: ?layout=browser
+  const wanted = new URLSearchParams(location.search).get('layout');
+  const start = wanted && layouts[wanted] && document.querySelector(`.switch button[data-layout=${wanted}]`);
+  if (start) start.click(); else render();
+})();
+</script>
+</body>
+</html>
