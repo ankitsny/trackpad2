@@ -788,7 +788,14 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
   addEventListener('pointermove', e => {
     lastPointer = {x: e.clientX, y: e.clientY};
     if (held && e.pointerType === 'mouse') {
-      if (overPad(lastPointer)) { placeFinger(e.clientX, e.clientY); move(e.clientX, e.clientY); }
+      if (overPad(lastPointer)) {
+        placeFinger(e.clientX, e.clientY);
+        // Hovering has no finger-up, so crossing into another area (wheel, buttons, tabs)
+        // hands the touch over to it straight away.
+        const here = zoneAtPoint(e.clientX, e.clientY);
+        if (touch && !same(here, touch.z) && !(here && here.kind === 'button' && touch.z.kind === 'button')) lift(false);
+        move(e.clientX, e.clientY);
+      }
       else lift(false); // sliding off the pad lifts the finger
     }
   });
