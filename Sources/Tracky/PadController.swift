@@ -33,6 +33,8 @@ final class PadController: ObservableObject {
         let zone: Zone
         let start: Touch
         let startValue: Float
+        /// Where the finger is now.
+        var current: Touch
         var travelled: Float = 0
     }
     private var tracking: Tracking?
@@ -83,11 +85,59 @@ final class PadController: ObservableObject {
         }
     }
 
-    /// A physical click counts as a tap where the finger is, however much the press shifted it.
+    /// A physical click acts on whatever is under the finger now, wherever the touch began
+    /// and however far it moved: the button there, or the tab card there.
     func click() {
         guard isActive, let t = tracking else { return }
-        endTouch(commit: true, forceTap: true)
+        tracking = nil
         spentTouchID = t.touchID
+        let point = t.current.point
+        switch geometry.zone(x: t.current.x, y: t.current.y) {
+        case .button(let index):
+            fire(button: index, device: t.device, at: point)
+        case .center:
+            if case .tabs = layout.center {
+                if !selectTab(atX: t.current.x, device: t.device, at: point) { requestTabsPermissionIfNeeded(device: t.device, at: point) }
+            }
+            if case .tabs = layout.center, tabs != .needsPermission { tabFocus = tabFocus.rounded() }
+        case .slider:
+            break
+        }
+        stroke = []
+        activeZone = nil
+        touchPoint = nil
+    }
+
+    private func fire(button index: Int, device: Int, at point: CGPoint) {
+        layout.buttons[index].action.perform()
+        Haptics.fire(device: device)
+        flash(index)
+        ripple(at: point)
+    }
+
+    /// Switches the browser to the card under `x`. Returns false when there are no tabs to pick.
+    @discardableResult
+    private func selectTab(atX x: Float, device: Int, at point: CGPoint) -> Bool {
+        guard case .tabs(let browser) = layout.center, case .loaded(let list, _) = tabs, !list.isEmpty else { return false }
+        let index = CarouselMath.tappedIndex(fraction: PadGeometry.centerFraction(x: x), focus: tabFocus, count: list.count)
+        tabFocus = Float(index)
+        tabs = .loaded(tabs: list, active: index)
+        BrowserTabs.select(browser, index: index)
+        Haptics.fire(device: device)
+        ripple(at: point)
+        // Give the page a moment to draw before taking its preview.
+        captureSnapshot(browser, url: list[index].url, after: .milliseconds(700))
+        return true
+    }
+
+    /// Asks for Automation again; if the user already refused, macOS won't prompt, so open the setting instead.
+    private func requestTabsPermissionIfNeeded(device: Int, at point: CGPoint) {
+        guard case .tabs(let browser) = layout.center, tabs == .needsPermission else { return }
+        Haptics.fire(device: device)
+        ripple(at: point)
+        BrowserTabs.requestPermission(browser) { granted in
+            if !granted { BrowserTabs.openAutomationSettings() }
+        }
     }
 
     // MARK: Touch lifecycle
@@ -105,7 +155,7 @@ final class PadController: ObservableObject {
         case .button:
             break
         }
-        tracking = Tracking(device: device, touchID: touch.id, zone: zone, start: touch, startValue: startValue)
+        tracking = Tracking(device: device, touchID: touch.id, zone: zone, start: touch, startValue: startValue, current: touch)
         activeZone = zone
         touchPoint = touch.point
     }
@@ -113,6 +163,7 @@ final class PadController: ObservableObject {
     private func move(to touch: Touch) {
         guard var t = tracking else { return }
         t.travelled = max(t.travelled, hypot(touch.x - t.start.x, touch.y - t.start.y))
+        t.current = touch
         touchPoint = touch.point
 
         switch t.zone {
@@ -124,11 +175,16 @@ final class PadController: ObservableObject {
             levels[side] = value
             SystemControls.setLevel(side, to: value)
 
-        case .button(let index):
-            // Sliding off a button cancels it.
-            activeZone = geometry.zone(x: touch.x, y: touch.y) == .button(index) ? t.zone : nil
+        case .button:
+            // Highlight whichever button is under the finger, so a click there presses it.
+            // Lifting still fires only the button the touch started on.
+            let here = geometry.zone(x: touch.x, y: touch.y)
+            if case .button = here { activeZone = here } else { activeZone = nil }
 
         case .center:
+            // Over the button row, highlight the button a click would press.
+            let here = geometry.zone(x: touch.x, y: touch.y)
+            if case .button = here { activeZone = here } else { activeZone = .center }
             switch layout.center {
             case .draw:
                 stroke.append(touch.point)
@@ -142,40 +198,23 @@ final class PadController: ObservableObject {
         tracking = t
     }
 
-    private func endTouch(commit: Bool, forceTap: Bool = false) {
+    /// Lifting the finger: a tap (little movement) acts where it started; a swipe just settles the carousel.
+    private func endTouch(commit: Bool) {
         guard let t = tracking else { return }
         tracking = nil
-        let isTap = forceTap || t.travelled <= CarouselMath.tapSlop
+        let isTap = t.travelled <= CarouselMath.tapSlop
 
         switch t.zone {
         case .button(let index) where commit && activeZone == t.zone:
-            layout.buttons[index].action.perform()
-            Haptics.fire(device: t.device)
-            flash(index)
-            ripple(at: touchPoint ?? t.start.point)
+            fire(button: index, device: t.device, at: touchPoint ?? t.start.point)
 
         case .center:
-            if case .tabs(let browser) = layout.center, case .loaded(let list, _) = tabs, !list.isEmpty {
-                if commit && isTap {
-                    let index = CarouselMath.tappedIndex(fraction: PadGeometry.centerFraction(x: t.start.x),
-                                                         focus: tabFocus, count: list.count)
-                    tabFocus = Float(index)
-                    tabs = .loaded(tabs: list, active: index)
-                    BrowserTabs.select(browser, index: index)
-                    Haptics.fire(device: t.device)
-                    ripple(at: t.start.point)
-                    // Give the page a moment to draw before taking its preview.
-                    captureSnapshot(browser, url: list[index].url, after: .milliseconds(700))
-                } else {
-                    tabFocus = tabFocus.rounded() // settle on the nearest card
+            if commit && isTap {
+                if !selectTab(atX: t.start.x, device: t.device, at: t.start.point) {
+                    requestTabsPermissionIfNeeded(device: t.device, at: t.start.point)
                 }
-            } else if case .tabs(let browser) = layout.center, tabs == .needsPermission, commit && isTap {
-                // Ask again; if the user already refused, macOS won't prompt, so open the setting instead.
-                Haptics.fire(device: t.device)
-                ripple(at: t.start.point)
-                BrowserTabs.requestPermission(browser) { granted in
-                    if !granted { BrowserTabs.openAutomationSettings() }
-                }
+            } else if case .tabs = layout.center {
+                tabFocus = tabFocus.rounded() // settle on the nearest card
             }
             // Shape recognition comes in a later milestone; for now the drawing just clears.
             stroke = []
