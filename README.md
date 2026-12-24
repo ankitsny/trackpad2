@@ -72,7 +72,7 @@ Trackpad2 is signed with its own certificate rather than an Apple Developer ID, 
    - **Device Control and Data Access** on macOS 27.0 to 27.2
    - **Accessibility** on macOS 14 to 26
 3. Optional, for tabs and now playing:
-   - Click **OK** when macOS asks whether Trackpad2 may control your browser, Music or Spotify. That lets Trackpad2 read and switch tabs and show the current song.
+   - Automation lets Trackpad2 read and switch tabs and show the current song. You can't switch it on in System Settings, because macOS only lists an app there after it has asked. Click **Allow…** next to each app in the Welcome window, or open the pad in that app, then click **OK** when macOS asks "Trackpad2 wants to control …". If you click Don't Allow, the app then appears under **Privacy & Security › Automation**, where you can turn it back on.
    - Turn on **Screen Recording** for Trackpad2 to see page previews on the tab cards. Without it, each card shows the site's icon. Previews stay in memory and are never saved.
 
 A pointing-hand icon appears in the menu bar, with Settings, Launch at Login, Check for Updates and Quit. You can reopen the Welcome window from there.

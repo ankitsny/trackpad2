@@ -16,7 +16,11 @@ final class Windows {
                                   styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
             window.title = title
             window.isReleasedWhenClosed = false
-            window.contentView = NSHostingView(rootView: content())
+            let host = NSHostingView(rootView: content())
+            window.contentView = host
+            // Never smaller than the content needs (the Welcome window grows with the apps installed).
+            let fit = host.fittingSize
+            window.setContentSize(NSSize(width: max(size.width, fit.width), height: max(size.height, fit.height)))
             window.center()
             windows[id] = window
             window.makeKeyAndOrderFront(nil)
@@ -504,10 +508,7 @@ struct OnboardingView: View {
                           granted: status.screenRecording, required: false) {
                 if !CGRequestScreenCaptureAccess() { open("Privacy_ScreenCapture") }
             }
-            PermissionRow(title: "Automation", detail: "Optional. Asked per app the first time you open the pad in a browser, Music or Spotify.",
-                          granted: nil, required: false) {
-                open("Privacy_Automation")
-            }
+            AutomationSection()
             if Bundle.main.bundleURL.pathExtension == "app" {
                 Toggle("Launch Trackpad2 at login", isOn: Binding(get: { LoginItem.isEnabled }, set: { _ = LoginItem.set($0) }))
             }
@@ -526,6 +527,109 @@ struct OnboardingView: View {
 
     private func open(_ pane: String) {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)")!)
+    }
+}
+
+/// Automation can't be switched on in System Settings: an app only appears there after macOS has asked
+/// "Trackpad2 wants to control …" and the user answered. So each installed app gets its own Ask button,
+/// and System Settings is offered only to undo a refusal.
+private struct AutomationSection: View {
+    struct Target: Identifiable, Equatable {
+        let bundleID: String
+        let name: String
+        var id: String { bundleID }
+    }
+
+    enum State: Equatable { case allowed, notAsked, refused, notRunning, unknown }
+
+    @State private var states: [String: State] = [:]
+    @State private var asking: String?
+    private let timer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
+
+    /// Installed browsers and players, in the order the pad supports them.
+    private let targets: [Target] = (Browser.all.map { Target(bundleID: $0.bundleID, name: $0.appName) }
+                                     + Player.all.map { Target(bundleID: $0.bundleID, name: $0.appName) })
+        .filter { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0.bundleID) != nil }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: allAllowed ? "checkmark.circle.fill" : "circle.dashed")
+                .font(.system(size: 20))
+                .foregroundStyle(allAllowed ? .green : .secondary)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Automation").font(.headline)
+                Text("Optional. Lets the pad read and switch browser tabs and show what Music or Spotify is playing. macOS asks once per app.")
+                    .font(.callout).foregroundStyle(.secondary)
+                ForEach(targets) { target in
+                    HStack {
+                        Text(target.name)
+                        Spacer()
+                        control(for: target)
+                    }
+                    .font(.callout)
+                }
+                if targets.isEmpty {
+                    Text("No supported browser or music app is installed.").font(.callout).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .onAppear(perform: refresh)
+        .onReceive(timer) { _ in refresh() }
+    }
+
+    private var allAllowed: Bool { !targets.isEmpty && targets.allSatisfy { states[$0.bundleID] == .allowed } }
+
+    @ViewBuilder
+    private func control(for target: Target) -> some View {
+        switch states[target.bundleID] ?? .unknown {
+        case .allowed:
+            Label("Allowed", systemImage: "checkmark").foregroundStyle(.green)
+        case .refused:
+            Button("Turn On in Settings…") { Automation.openSettings() }
+        case .notAsked, .notRunning, .unknown:
+            Button(asking == target.bundleID ? "Asking…" : "Allow…") { ask(target) }
+                .disabled(asking != nil)
+        }
+    }
+
+    /// macOS can only ask about a running app, so open it first (in the background) if needed.
+    private func ask(_ target: Target) {
+        asking = target.bundleID
+        let request = {
+            Automation.request(bundleID: target.bundleID, name: target.name) { _ in
+                asking = nil
+                refresh()
+            }
+        }
+        if NSRunningApplication.runningApplications(withBundleIdentifier: target.bundleID).isEmpty,
+           let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: target.bundleID) {
+            let config = NSWorkspace.OpenConfiguration()
+            config.activates = false
+            config.hides = true
+            NSWorkspace.shared.openApplication(at: url, configuration: config) { _, _ in
+                // Give the app a moment to start answering Apple events.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: request)
+            }
+        } else {
+            request()
+        }
+    }
+
+    private func refresh() {
+        let targets = targets
+        DispatchQueue.global(qos: .utility).async {
+            var result: [String: State] = [:]
+            for t in targets {
+                switch Automation.determine(bundleID: t.bundleID, ask: false) {
+                case noErr: result[t.bundleID] = .allowed
+                case OSStatus(errAEEventWouldRequireUserConsent): result[t.bundleID] = .notAsked
+                case OSStatus(errAEEventNotPermitted): result[t.bundleID] = .refused
+                case OSStatus(procNotFound): result[t.bundleID] = .notRunning
+                default: result[t.bundleID] = .unknown
+                }
+            }
+            DispatchQueue.main.async { states = result }
+        }
     }
 }
 
