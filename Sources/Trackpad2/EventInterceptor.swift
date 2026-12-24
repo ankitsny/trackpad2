@@ -103,14 +103,44 @@ final class EventInterceptor {
         if active {
             anchor = CGEvent(source: nil)?.location ?? .zero
         }
-        // Detach the pointer from the trackpad while the pad is active.
+        // Detach the pointer from the trackpad while the pad is active, and hide it: it can't move
+        // and would only sit on top of the pad.
         CGAssociateMouseAndMouseCursorPosition(active ? 0 : 1)
+        Pointer.setHidden(active)
         onActiveChange?(active)
     }
 
     /// Restores normal pointer behaviour; call before quitting.
     func shutdown() {
         if isActive { CGAssociateMouseAndMouseCursorPosition(1) }
+        Pointer.setHidden(false)
         isActive = false
+    }
+}
+
+/// Hides the pointer while Trackpad2 is in the background. macOS only lets the frontmost app hide
+/// it unless the app's window-server connection sets the private "SetsCursorInBackground" property.
+enum Pointer {
+    private static var hidden = false
+
+    private typealias DefaultConnection = @convention(c) () -> Int32
+    private typealias SetProperty = @convention(c) (Int32, Int32, CFString, CFTypeRef) -> Int32
+
+    private static let allowInBackground: Void = {
+        let rtldDefault = UnsafeMutableRawPointer(bitPattern: -2)
+        guard let c = dlsym(rtldDefault, "_CGSDefaultConnection"), let p = dlsym(rtldDefault, "CGSSetConnectionProperty") else {
+            log.error("can't hide the pointer in the background on this macOS")
+            return
+        }
+        let connection = unsafeBitCast(c, to: DefaultConnection.self)()
+        _ = unsafeBitCast(p, to: SetProperty.self)(connection, connection, "SetsCursorInBackground" as CFString, kCFBooleanTrue)
+    }()
+
+    /// Hide and show are counted by macOS, so this keeps exactly one hide outstanding at most.
+    static func setHidden(_ hide: Bool) {
+        guard hide != hidden else { return }
+        _ = allowInBackground
+        hidden = hide
+        if hide { CGDisplayHideCursor(CGMainDisplayID()) } else { CGDisplayShowCursor(CGMainDisplayID()) }
     }
 }
