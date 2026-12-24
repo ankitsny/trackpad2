@@ -183,6 +183,8 @@ td:first-child{font-weight:600;white-space:nowrap}
 .step::before{content:counter(s);width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:linear-gradient(135deg,var(--amber),var(--violet))}
 .step h4{font-size:17px;margin-bottom:6px}
 .step p,.step li{color:var(--soft);font-size:15px}
+.osperm{margin:8px 0 0 18px;display:grid;gap:8px}
+.step .note{margin-top:10px;font-size:13.5px;opacity:.8}
 .step ul{margin-top:8px;padding-left:18px}
 .copy{display:flex;align-items:center;gap:10px;margin-top:12px;padding:12px 14px;border-radius:14px;background:#000;border:1px solid var(--line)}
 .copy code{flex:1;overflow-x:auto;white-space:nowrap;color:#dcd6f7}
@@ -368,16 +370,22 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
         <h4>Install</h4>
         <p>Paste this in Terminal. It installs Trackpad2 in Applications, or updates it.</p>
         <div class="copy"><code id="cmd">curl -fsSL https://raw.githubusercontent.com/ankitsny/trackpad2/main/scripts/install.sh | sh</code><button type="button" data-copy="cmd">Copy</button></div>
-        <p style="margin-top:10px">Or download <a href="https://github.com/ankitsny/trackpad2/releases/latest">Trackpad2.dmg</a> and drag Trackpad2 to Applications. Then right-click it and choose Open the first time, because it isn't signed with an Apple Developer ID. After that, Trackpad2 updates itself.</p>
+        <p style="margin-top:10px">Or download <a href="https://github.com/ankitsny/trackpad2/releases/latest">Trackpad2.dmg</a> and drag Trackpad2 to Applications. Then right-click it and choose Open the first time, because it isn't signed with an Apple Developer ID. On macOS 15 and later, if there's no Open button, click Open Anyway in System Settings › Privacy &amp; Security. The Terminal command skips this step. After that, Trackpad2 updates itself.</p>
       </div></div>
       <div class="step reveal"><div>
         <h4>Allow trackpad access</h4>
-        <p>The Welcome window walks you through it, with a live checkmark for each permission. In System Settings › Privacy &amp; Security, turn on Trackpad2 under:</p>
-        <ul><li><b>System &amp; App Protection Override</b> on macOS 27.3 and later</li><li><b>Device Control and Data Access</b> on macOS 27.0 to 27.2</li><li><b>Accessibility</b> on macOS 14 to 26</li></ul>
-      </div></div>
-      <div class="step reveal"><div>
-        <h4>Optional: tabs and previews</h4>
-        <p>Click Allow next to each browser and music app in the Welcome window, then OK when macOS asks. (macOS only lists an app under Automation after it has asked, so there is nothing to switch on there beforehand.) Turn on Screen Recording to see page previews on the tab cards.</p>
+        <p>The Welcome window lists every permission with a live checkmark and a button that opens the right page. Only the first is required.</p>
+        <ul class="osperm">
+          <li><b>Control (required):</b> notices the trigger key, keeps the pointer still and presses the pad's buttons.
+            <ul>
+              <li><b>macOS 27.3 and later:</b> Privacy &amp; Security › <b>System &amp; App Protection Override</b>. Choose <b>Override System Protections</b>, not Choose Apps. Click <b>OK</b> on all four rows, then <b>Allow System &amp; App Protection Override</b>. Needs Trackpad2 0.1.2 or later.</li>
+              <li><b>macOS 27.0 to 27.2:</b> Privacy &amp; Security › <b>Device Control and Data Access</b>. Turn on Trackpad2.</li>
+              <li><b>macOS 26, 15 and 14:</b> Privacy &amp; Security › <b>Accessibility</b>. Click Open System Settings when asked, then turn on Trackpad2.</li>
+            </ul></li>
+          <li><b>Screen Recording (optional):</b> page previews on the tab cards, kept in memory only. Without it, cards show the site's icon. On macOS 15 and later, click <b>Allow</b> on "requesting to bypass the system private window picker"; macOS 15 may ask again from time to time. On macOS 14, turn it on under Screen Recording.</li>
+          <li><b>Automation (optional, per app):</b> reads and switches tabs in Safari, Chrome, Edge and Brave, and shows the song in Music and Spotify. Click <b>Allow…</b> next to each app in the Welcome window, then <b>OK</b> when macOS asks. Same on every version.</li>
+        </ul>
+        <p class="note">On macOS 27, Apple's warnings about photos, browsing history and typing appear for every app that asks for control. Trackpad2 only uses it for the trigger key, the pointer and the pad's buttons. The Accessibility list there is only for screen readers and similar tools, so Trackpad2 won't appear in it. There is no macOS 16 to 25: Apple went from 15 to 26.</p>
       </div></div>
       <div class="step reveal"><div>
         <h4>Hold Right ⌘</h4>
