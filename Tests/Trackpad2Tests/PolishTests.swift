@@ -287,3 +287,11 @@ final class LegacySettingsTests: XCTestCase {
         XCTAssertEqual(defaults.object(forKey: "onboarded") as? Bool, false)
     }
 }
+
+final class ControlPermissionLookupTests: XCTestCase {
+    func testAllAppsCheckIsAvailableOnThisMac() throws {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        guard v.majorVersion > 27 || (v.majorVersion == 27 && v.minorVersion >= 3) else { throw XCTSkip("needs macOS 27.3") }
+        XCTAssertNotNil(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "kAXTrustedCheckTargetAllApplications"))
+    }
+}

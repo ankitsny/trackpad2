@@ -291,9 +291,16 @@ enum ControlPermission {
 
     private static func options(prompt: Bool) -> CFDictionary {
         var options: [CFString: Any] = [kAXTrustedCheckOptionPrompt.takeUnretainedValue(): prompt]
-        if #available(macOS 27.3, *) {
-            options[kAXTrustedCheckOptionTargetBundleIdentifier] = kAXTrustedCheckTargetAllApplications
+        // macOS 27.3 constants, looked up at run time so older SDKs (CI's) can still build this.
+        if let key = axConstant("kAXTrustedCheckOptionTargetBundleIdentifier"),
+           let all = axConstant("kAXTrustedCheckTargetAllApplications") {
+            options[key] = all
         }
         return options as CFDictionary
+    }
+
+    private static func axConstant(_ name: String) -> CFString? {
+        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), name) else { return nil } // RTLD_DEFAULT
+        return symbol.assumingMemoryBound(to: Unmanaged<CFString>?.self).pointee?.takeUnretainedValue()
     }
 }
