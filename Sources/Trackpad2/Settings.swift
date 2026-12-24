@@ -259,4 +259,28 @@ enum ControlPermission {
         if v.majorVersion == 27 && v.minorVersion < 3 { return "Device Control and Data Access" }
         return "System & App Protection Override"
     }
+
+    static var instruction: String {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        if v.majorVersion > 27 || (v.majorVersion == 27 && v.minorVersion >= 3) {
+            return "In \(name), choose Control Your Entire Mac and All Apps for Trackpad2, then come back."
+        }
+        return "Turn on \(name) for Trackpad2, then come back."
+    }
+
+    /// Whether Trackpad2 may control every app. From macOS 27.3 people can allow an app for only
+    /// some apps, and then the key and pointer events Trackpad2 relies on are withheld elsewhere,
+    /// so partial access counts as not granted.
+    static var isGranted: Bool { AXIsProcessTrustedWithOptions(options(prompt: false)) }
+
+    /// Shows the system prompt, asking for all apps where macOS supports asking.
+    static func request() { _ = AXIsProcessTrustedWithOptions(options(prompt: true)) }
+
+    private static func options(prompt: Bool) -> CFDictionary {
+        var options: [CFString: Any] = [kAXTrustedCheckOptionPrompt.takeUnretainedValue(): prompt]
+        if #available(macOS 27.3, *) {
+            options[kAXTrustedCheckOptionTargetBundleIdentifier] = kAXTrustedCheckTargetAllApplications
+        }
+        return options as CFDictionary
+    }
 }

@@ -70,7 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         if !startInterceptor() {
             // Ask macOS to show its permission prompt, then retry until the user allows it.
-            AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue(): true] as CFDictionary)
+            ControlPermission.request()
             permissionTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] timer in
                 if self?.startInterceptor() == true { timer.invalidate() }
             }
@@ -93,7 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func startInterceptor() -> Bool {
-        let ok = interceptor.start()
+        let ok = ControlPermission.isGranted && interceptor.start()
         log.info("event tap \(ok ? "running" : "waiting for Accessibility permission", privacy: .public)")
         rebuildMenu()
         return ok

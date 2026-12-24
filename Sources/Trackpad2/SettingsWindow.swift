@@ -504,7 +504,7 @@ struct OnboardingView: View {
             }
             PermissionRow(title: ControlPermission.name, detail: "Needed. Notices the key, keeps the pointer still and presses buttons.",
                           granted: status.accessibility, required: true) {
-                AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue(): true] as CFDictionary)
+                ControlPermission.request()
                 open("Privacy_Accessibility")
             }
             PermissionRow(title: "Screen Recording", detail: "Optional. Shows page previews on browser tab cards.",
@@ -517,7 +517,7 @@ struct OnboardingView: View {
             }
             HStack {
                 Text(status.accessibility ? "You're set. Hold \(settings.trigger.display) to try it."
-                                          : "Turn on \(ControlPermission.name) for Trackpad2, then come back.")
+                                          : ControlPermission.instruction)
                     .font(.callout).foregroundStyle(status.accessibility ? .green : .secondary)
                 Spacer()
                 Button("Done") { onDone() }.keyboardShortcut(.defaultAction)
@@ -641,7 +641,7 @@ struct PermissionStatus: Equatable {
     var screenRecording: Bool
 
     static func current() -> PermissionStatus {
-        PermissionStatus(accessibility: AXIsProcessTrusted(), screenRecording: CGPreflightScreenCaptureAccess())
+        PermissionStatus(accessibility: ControlPermission.isGranted, screenRecording: CGPreflightScreenCaptureAccess())
     }
 }
 
