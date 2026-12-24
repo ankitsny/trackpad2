@@ -8,25 +8,47 @@
 
 ## What it does
 
-While you hold **Right ⌘**, the cursor stays still and the trackpad is split into zones:
+While you hold **Right ⌘** (or the key you choose in Settings), the cursor stays still and the trackpad is split into zones:
 
 | Zone | What it does |
 |---|---|
-| **Left edge** | Brightness wheel. Slide up or down; you feel a click every 5%. |
+| **Left edge** | Brightness wheel. Slide up or down; you feel a click every 5%, and a flick keeps it rolling. External monitors that support DDC follow along. |
 | **Right edge** | Volume wheel, same as brightness. |
-| **Top row** | Buttons that change with the app in front. |
-| **Middle** | In a browser: your open tabs, Cover Flow style. Swipe through them, then tap or click one to switch to it. Elsewhere it's a drawing area; recognizing shapes is not built yet. |
+| **Top row** | Buttons that change with the app in front. Tap one, or slide onto one and click. |
+| **Middle** | In a browser: your open tabs, Cover Flow style. Swipe or flick through them, then tap or click one to switch to it. In Music and Spotify: the current song; swipe sideways to scrub, tap to play or pause. Elsewhere it's a drawing area where a still tap is a normal click; recognizing shapes is not built yet. |
 
-Two-finger scrolling, pinching and swiping between desktops keep working while you hold the key. If you press another key with Right ⌘, such as Right ⌘+C, the pad gets out of the way and the shortcut works normally.
+Two-finger scrolling, pinching and swiping between desktops keep working while you hold the key. If you press another key with the trigger, such as Right ⌘+C, the pad gets out of the way and the shortcut works normally.
 
 ### Each app gets its own buttons
 
-| App in front | Buttons |
-|---|---|
-| Safari, Chrome, Edge | Back, Forward, Reload, New Tab, Close, Reopen, plus the tab carousel |
-| Music | Previous, Play/Pause, Next, Favorite, Shuffle |
-| Spotify | Previous, Play/Pause, Next, Like, Shuffle, Repeat |
-| Any other app | Previous, Play/Pause, Next, Mission Control, Show Desktop |
+| App in front | Buttons | Middle |
+|---|---|---|
+| Safari, Chrome, Edge, Brave | Back, Forward, Reload, New Tab, Close, Reopen | Tab carousel |
+| Music | Previous, Play/Pause, Next, Favorite, Shuffle | Now playing |
+| Spotify | Previous, Play/Pause, Next, Like, Shuffle, Repeat | Now playing |
+| Zoom | Mute, Video, Share, Chat, Leave | Drawing area |
+| Teams | Mute, Video, Raise Hand, Leave | Drawing area |
+| Slack | Back, Forward, Jump, Unreads, Threads, Mentions | Drawing area |
+| VS Code | Commands, Open File, Terminal, Sidebar, Back, Forward | Drawing area |
+| Xcode | Run, Stop, Build, Test, Clean, Open Quickly | Drawing area |
+| Terminal | New Tab, Previous, Next, Clear, Interrupt, Close | Drawing area |
+| Finder | Back, Forward, Up, New Folder, Quick Look, Info | Drawing area |
+| Preview | Previous, Next, Zoom In, Zoom Out, Actual Size, Rotate | Drawing area |
+| Any other app | Previous, Play/Pause, Next, Mission Control, Show Desktop | Drawing area |
+
+![Music pad while scrubbing through a song](docs/media/scrub.png)
+
+### Settings
+
+Open **Settings…** from the menu bar icon.
+
+- **Trigger key:** ⌘, ⌥, ⌃ or ⇧ on the left, right or either side, or fn, or several held together.
+- **Haptics:** Off, Light, Medium or Strong.
+- **Hints:** labels on the pad the first few times you open it.
+- **Launch at login** and **automatic updates**.
+- **Layouts:** change any app's buttons, add a layout for any app, and reset to the built-in ones. Buttons can send a keyboard shortcut, play/pause and track keys, type text, open an app, file, folder or link, run a shortcut from the Shortcuts app, or run AppleScript. Export layouts to a `.json` file and import them on another Mac. Before importing a file with AppleScript, app or Shortcuts buttons, Tracky asks you to confirm.
+
+![Tracky settings](docs/media/settings.png)
 
 ## Install
 
@@ -45,23 +67,25 @@ Tracky is signed with its own certificate rather than an Apple Developer ID, so 
 1. Right-click **Tracky** in Applications and choose **Open**, then click **Open** again.
    On macOS 15 and later, if there's no Open button: open **System Settings › Privacy & Security**, scroll down, and click **Open Anyway** next to Tracky.
    The one-line installer skips this step, because files downloaded with `curl` aren't quarantined.
-2. Give Tracky permission to watch the trackpad and keyboard. In **System Settings › Privacy & Security**, turn on Tracky under:
+2. The **Welcome** window lists each permission with a live checkmark and a button that opens the right settings page. Give Tracky permission to watch the trackpad and keyboard. In **System Settings › Privacy & Security**, turn on Tracky under:
    - **System & App Protection Override** on macOS 27.3 and later
    - **Device Control and Data Access** on macOS 27.0 to 27.2
    - **Accessibility** on macOS 14 to 26
-3. Optional, for the tab carousel:
-   - Click **OK** when macOS asks whether Tracky may control Safari, Chrome or Edge. That lets Tracky read and switch tabs.
-   - Turn on **Screen Recording** for Tracky to see page previews on the tab cards. Without it, each card shows a coloured letter. Previews stay in memory and are never saved.
+3. Optional, for tabs and now playing:
+   - Click **OK** when macOS asks whether Tracky may control your browser, Music or Spotify. That lets Tracky read and switch tabs and show the current song.
+   - Turn on **Screen Recording** for Tracky to see page previews on the tab cards. Without it, each card shows the site's icon. Previews stay in memory and are never saved.
 
-A pointing-hand icon appears in the menu bar. Quit Tracky from there.
+A pointing-hand icon appears in the menu bar, with Settings, Launch at Login, Check for Updates and Quit. You can reopen the Welcome window from there.
 
 ### Updates keep your permissions
 
-Every release is signed with the same certificate, so macOS treats each new version as the same app. Accessibility, Screen Recording and Automation stay granted when you update. To update, run the one-line installer again.
+Every release is signed with the same certificate, so macOS treats each new version as the same app. Accessibility, Screen Recording and Automation stay granted when you update.
+
+Tracky checks GitHub once a day and offers new versions in the menu and in Settings. It installs an update only if the download is signed with the same certificate as the running app, then relaunches. You can also run the one-line installer again, or turn off update checks in Settings.
 
 ## Privacy
 
-Tracky has no account and no analytics, and it never sends anything over the network. Touches and page previews stay in memory and are never written to disk.
+Tracky has no account and no analytics. It only goes online to check GitHub for updates and to fetch site icons (`https://<site>/favicon.ico`, public sites only) for tab cards. Touches, page previews and icons stay in memory and are never written to disk. Settings are stored in `~/Library/Preferences/app.tracky.Tracky.plist` and layouts in `~/Library/Application Support/Tracky/layouts.json`.
 
 ## Build from source
 
@@ -72,6 +96,7 @@ swift test                 # unit tests
 swift run Tracky           # run without packaging
 ./scripts/build-app.sh     # dist/Tracky.app, Tracky.zip, Tracky.dmg (ad-hoc signed)
 ./scripts/docs-media.sh    # regenerate the screenshots and videos in docs/media (needs ffmpeg)
+swift scripts/make-icon.swift .   # redraw Resources/Tracky.icns
 ```
 
 A locally built app is ad-hoc signed, so macOS asks for permissions again after every rebuild. Set `SIGN_IDENTITY`, or `SIGN_P12` with `SIGN_P12_PASSWORD`, to sign with a stable certificate.
@@ -81,7 +106,9 @@ A locally built app is ad-hoc signed, so macOS asks for permissions again after 
 - **Touches:** read from Apple's private `MultitouchSupport.framework`, which reports where each finger is. It's the only way to get finger positions while another app is in front. The bridge is the small C target in `Sources/MTShim`.
 - **Freezing the cursor:** a `CGEventTap` catches the trigger key and blocks one-finger pointer movement and clicks while the pad is open.
 - **Haptics:** the Force Touch trackpad's Taptic Engine is driven through the same framework, with `NSHapticFeedbackManager` as a fallback.
-- **Tabs:** read and switched with AppleScript. Page previews come from ScreenCaptureKit.
+- **Tabs and now playing:** read and controlled with AppleScript. Page previews come from ScreenCaptureKit.
+- **External brightness:** DDC/CI over IOKit's `IOAVService`, on Apple silicon. Monitors that don't support DDC, and most docks and DisplayLink adapters, are skipped.
+- **Updates:** the GitHub Releases API; downloads are checked against the app's own code-signing requirement before they replace it.
 
 Private frameworks can change in any macOS update. That's also why Tracky can't be on the Mac App Store.
 

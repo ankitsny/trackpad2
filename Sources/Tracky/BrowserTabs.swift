@@ -12,8 +12,8 @@ struct BrowserTab: Equatable {
 }
 
 /// A scriptable browser and the AppleScript dialect it speaks.
-struct Browser: Equatable {
-    enum Dialect { case chromium, safari }
+struct Browser: Hashable, Codable {
+    enum Dialect: String, Codable, Hashable { case chromium, safari }
 
     /// Name used in `tell application "…"`.
     let appName: String
@@ -23,6 +23,10 @@ struct Browser: Equatable {
     static let safari = Browser(appName: "Safari", bundleID: "com.apple.Safari", dialect: .safari)
     static let edge = Browser(appName: "Microsoft Edge", bundleID: "com.microsoft.edgemac", dialect: .chromium)
     static let chrome = Browser(appName: "Google Chrome", bundleID: "com.google.Chrome", dialect: .chromium)
+    static let brave = Browser(appName: "Brave Browser", bundleID: "com.brave.Browser", dialect: .chromium)
+
+    static let all = [safari, edge, chrome, brave]
+    static func forApp(_ bundleID: String) -> Browser? { all.first { $0.bundleID == bundleID } }
 
     /// Returns {titles, urls, activeIndex} for the front window, or {{}, {}, 0} without one.
     var listScript: String {
@@ -57,9 +61,6 @@ enum TabList: Equatable {
 }
 
 enum BrowserTabs {
-    /// errAEEventNotPermitted: the user hasn't allowed (or has refused) Automation for this app.
-    private static let notPermitted = -1743
-    private static let permissionQueue = DispatchQueue(label: "app.tracky.automation-permission")
 
     /// Reads the front window's tabs. The first time a browser refuses, asks macOS to show
     /// its Automation prompt and retries once the user answers, so every browser behaves the same.
@@ -68,7 +69,7 @@ enum BrowserTabs {
             switch result {
             case .success(let descriptor):
                 completion(parse(descriptor))
-            case .failure(let error) where error.code == notPermitted:
+            case .failure(let error) where error.code == Automation.notPermitted:
                 completion(.needsPermission)
                 requestPermission(browser) { granted in
                     if granted { fetch(browser, completion: completion) }
@@ -79,25 +80,11 @@ enum BrowserTabs {
         }
     }
 
-    /// Shows macOS's "Tracky wants to control …" prompt if it hasn't been answered yet.
-    /// Blocks until the user answers, so it runs on its own queue; `completion` runs on the main thread.
     static func requestPermission(_ browser: Browser, completion: @escaping (Bool) -> Void) {
-        permissionQueue.async {
-            var target = AEAddressDesc()
-            let status: OSStatus = browser.bundleID.withCString { id in
-                guard AECreateDesc(DescType(typeApplicationBundleID), id, strlen(id), &target) == noErr else { return OSStatus(paramErr) }
-                defer { AEDisposeDesc(&target) }
-                return AEDeterminePermissionToAutomateTarget(&target, AEEventClass(typeWildCard), AEEventID(typeWildCard), true)
-            }
-            log.info("automation permission for \(browser.appName, privacy: .public): \(status)")
-            DispatchQueue.main.async { completion(status == noErr) }
-        }
+        Automation.request(bundleID: browser.bundleID, name: browser.appName, completion: completion)
     }
 
-    /// Where the user turns Automation back on after refusing it.
-    static func openAutomationSettings() {
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!)
-    }
+    static func openAutomationSettings() { Automation.openSettings() }
 
     static func select(_ browser: Browser, index: Int) {
         ScriptRunner.run(browser.selectScript(index: index + 1))
@@ -113,5 +100,38 @@ enum BrowserTabs {
                        url: urls.atIndex(i + 1)?.stringValue ?? "")
         }
         return .loaded(tabs: tabs, active: max(0, min(Int(active.int32Value) - 1, tabs.count - 1)))
+    }
+}
+
+/// macOS's Automation permission: whether Tracky may send Apple events to another app.
+enum Automation {
+    /// errAEEventNotPermitted: the user hasn't allowed (or has refused) Automation for this app.
+    static let notPermitted = -1743
+    private static let queue = DispatchQueue(label: "app.tracky.automation-permission")
+
+    /// Shows macOS's "Tracky wants to control …" prompt if it hasn't been answered yet.
+    /// Blocks until the user answers, so it runs on its own queue; `completion` runs on the main thread.
+    static func request(bundleID: String, name: String, ask: Bool = true, completion: @escaping (Bool) -> Void) {
+        queue.async {
+            let status = determine(bundleID: bundleID, ask: ask)
+            log.info("automation permission for \(name, privacy: .public): \(status)")
+            DispatchQueue.main.async { completion(status == noErr) }
+        }
+    }
+
+    /// noErr when allowed; errAEEventWouldRequireUserConsent when not asked yet; -1743 when refused;
+    /// procNotFound when the app isn't running (macOS can only answer for running apps).
+    static func determine(bundleID: String, ask: Bool) -> OSStatus {
+        var target = AEAddressDesc()
+        return bundleID.withCString { id in
+            guard AECreateDesc(DescType(typeApplicationBundleID), id, strlen(id), &target) == noErr else { return OSStatus(paramErr) }
+            defer { AEDisposeDesc(&target) }
+            return AEDeterminePermissionToAutomateTarget(&target, AEEventClass(typeWildCard), AEEventID(typeWildCard), ask)
+        }
+    }
+
+    /// Where the user turns Automation back on after refusing it.
+    static func openSettings() {
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!)
     }
 }

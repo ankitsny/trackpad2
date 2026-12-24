@@ -83,6 +83,12 @@ enum SystemControls {
     }
 
     static func setLevel(_ side: Side, to value: Float) {
-        side == .left ? setBrightness(value) : setVolume(value)
+        if side == .left {
+            setBrightness(value)
+            // External monitors follow the built-in one.
+            ExternalDisplays.setBrightness(value)
+        } else {
+            setVolume(value)
+        }
     }
 }

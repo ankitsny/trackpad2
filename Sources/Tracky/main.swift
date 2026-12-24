@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import Combine
 import os
 
 let log = Logger(subsystem: "app.tracky", category: "pad")
@@ -10,9 +11,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var overlay = OverlayWindow(controller: controller)
     private var statusItem: NSStatusItem!
     private var permissionTimer: Timer?
+    private let settings = AppSettings.shared
+    private let store = LayoutStore.shared
+    private let updater = Updater()
+    private let windows = Windows()
+    private var observers: [AnyCancellable] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setUpStatusItem()
+        interceptor.trigger = settings.trigger
+        observers.append(settings.$trigger.sink { [weak self] trigger in
+            self?.interceptor.trigger = trigger
+            self?.rebuildMenu()
+        })
+        updater.onChange = { [weak self] _ in self?.rebuildMenu() }
 
         guard let devices = TouchInput.start({ [controller] device, touches in
             controller.handle(device: device, touches: touches)
@@ -28,7 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             log.info("pad \(active ? "on" : "off", privacy: .public)")
             if active {
                 let app = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
-                let layout = Layouts.layout(forApp: app)
+                let layout = store.layout(forApp: app)
                 log.info("layout \(layout.name, privacy: .public) for \(app ?? "-", privacy: .public)")
                 overlay.position()
                 controller.activate(with: layout)
@@ -48,6 +60,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification,
                                                           object: nil, queue: .main) { _ in
             TouchInput.restart()
+            ExternalDisplays.reset()
+        }
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
+                                               object: nil, queue: .main) { _ in ExternalDisplays.reset() }
+
+        if !settings.onboarded { showOnboarding() }
+        updater.checkIfDue(settings)
+        Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            self.updater.checkIfDue(self.settings)
         }
     }
 
@@ -74,15 +96,69 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func rebuildMenu() {
         let menu = NSMenu()
         if interceptor.isRunning {
-            menu.addItem(disabled("Hold Right ⌘ to use the pad"))
+            menu.addItem(disabled("Hold \(settings.trigger.display) to use the pad"))
         } else {
             menu.addItem(disabled("Needs Accessibility permission"))
-            menu.addItem(NSMenuItem(title: "Open Privacy & Security…", action: #selector(openPrivacySettings), keyEquivalent: ""))
+            menu.addItem(item("Open Privacy & Security…", #selector(openPrivacySettings)))
+        }
+        if case .available(let release) = updater.state {
+            menu.addItem(item("Install Tracky \(release.version)…", #selector(installUpdate)))
         }
         menu.addItem(.separator())
+        menu.addItem(item("Settings…", #selector(showSettings), key: ","))
+        let login = item("Launch at Login", #selector(toggleLoginItem))
+        login.state = LoginItem.isEnabled ? .on : .off
+        menu.addItem(login)
+        menu.addItem(item("Check for Updates…", #selector(checkForUpdates)))
+        menu.addItem(item("Welcome & Permissions…", #selector(showOnboarding)))
+        menu.addItem(.separator())
+        menu.addItem(item("About Tracky \(Updater.currentVersion)", #selector(openWebsite)))
         menu.addItem(NSMenuItem(title: "Quit Tracky", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
-        menu.items.forEach { if $0.action == #selector(openPrivacySettings) { $0.target = self } }
         statusItem.menu = menu
+    }
+
+    private func item(_ title: String, _ action: Selector, key: String = "") -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+        item.target = self
+        return item
+    }
+
+    @objc private func showSettings() {
+        windows.show("settings", title: "Tracky Settings", size: NSSize(width: 720, height: 560)) {
+            SettingsView(settings: settings, store: store, updater: updater)
+        }
+    }
+
+    @objc private func showOnboarding() {
+        windows.show("onboarding", title: "Welcome to Tracky", size: NSSize(width: 520, height: 420)) {
+            OnboardingView(settings: settings) { [weak self] in
+                self?.settings.onboarded = true
+                self?.windows.close("onboarding")
+            }
+        }
+    }
+
+    @objc private func toggleLoginItem() {
+        if let error = LoginItem.set(!LoginItem.isEnabled) {
+            let alert = NSAlert()
+            alert.messageText = "Couldn't change Launch at Login"
+            alert.informativeText = error
+            alert.runModal()
+        }
+        rebuildMenu()
+    }
+
+    @objc private func checkForUpdates() {
+        updater.check()
+        showSettings()
+    }
+
+    @objc private func installUpdate() {
+        if case .available(let release) = updater.state { updater.install(release) }
+    }
+
+    @objc private func openWebsite() {
+        NSWorkspace.shared.open(URL(string: "https://ankitsny.github.io/tracky/")!)
     }
 
     private func disabled(_ title: String) -> NSMenuItem {

@@ -8,6 +8,7 @@
 <meta property="og:title" content="Tracky">
 <meta property="og:description" content="Hold Right ⌘. Your trackpad becomes a control pad.">
 <meta property="og:image" content="media/browser.png">
+<link rel="icon" href="media/icon.png">
 <style>
 :root{
   --bg:#0b0a10;--ink:#f3f1f8;--soft:#b8b3c6;--line:rgba(255,255,255,.09);
@@ -104,6 +105,19 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--amber),#ff6fa8 35
   .band{font-size:13px;height:26px;left:2px;right:2px}
   .tab{width:72%}
 }
+.np{position:absolute;inset:0;display:flex;align-items:center;gap:18px;padding:0 6%}
+.np .art{flex:none;width:30%;aspect-ratio:1;border-radius:12px;background:linear-gradient(135deg,#a98bff,#5aa9ff);display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.np .art b{width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.4);display:grid;place-items:center;font-size:15px;color:#fff}
+.np .meta{flex:1;min-width:0;text-align:left;display:flex;flex-direction:column;gap:3px}
+.np strong{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np span{font-size:12px;color:rgba(255,255,255,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np .bar{position:relative;height:5px;border-radius:9px;background:rgba(255,255,255,.14);margin-top:12px;transition:height .2s}
+.np .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:rgba(255,255,255,.85)}
+.np .bar em{position:absolute;top:50%;width:0;height:0;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 0 10px #a98bff;transition:width .2s,height .2s}
+.np.scrubbing .bar{height:8px}.np.scrubbing .bar i{background:linear-gradient(90deg,#a98bff,#c7a6ff)}.np.scrubbing .bar em{width:14px;height:14px}
+.np .times{display:flex;justify-content:space-between;font:600 10px ui-rounded,system-ui;color:rgba(255,255,255,.5);font-variant-numeric:tabular-nums}
+.np.scrubbing .times{color:#a98bff}
+.np small{font-size:10px;color:rgba(255,255,255,.35);margin-top:2px}
 .toast{position:absolute;left:50%;bottom:-54px;transform:translateX(-50%);padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.09);border:1px solid var(--line);font-size:14px;font-weight:600;opacity:0;transition:opacity .25s,bottom .25s;white-space:nowrap}
 .toast.show{opacity:1;bottom:-48px}
 
@@ -166,7 +180,7 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
 
 <nav>
   <div class="wrap">
-    <a class="brand" href="#"><i>☝︎</i>Tracky</a>
+    <a class="brand" href="#"><img src="media/icon.png" alt="" width="28" height="28" style="border-radius:7px">Tracky</a>
     <div class="links">
       <a href="#try">Try it</a>
       <a href="#features">Features</a>
@@ -230,8 +244,8 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
     <div class="feature reveal">
       <div>
         <h3>Wheels you can feel</h3>
-        <p>The left edge is brightness and the right edge is volume, in every app. Each one rolls like an iOS picker, and you feel a click in the trackpad every 5%.</p>
-        <ul><li>Uses the Force Touch trackpad's Taptic Engine</li><li>Moves relative to where you start, so it never jumps</li><li>Glows amber for brightness and blue for volume</li></ul>
+        <p>The left edge is brightness and the right edge is volume, in every app. Each one rolls like an iOS picker, keeps rolling when you flick it, and you feel a click in the trackpad every 5%.</p>
+        <ul><li>Uses the Force Touch trackpad's Taptic Engine, at the strength you choose</li><li>Brightness also sets external monitors that support DDC</li><li>Moves relative to where you start, so it never jumps</li></ul>
       </div>
       <div class="media"><video src="media/wheels.mp4" poster="media/wheels-poster.png" muted loop playsinline preload="metadata" aria-label="Rolling the volume and brightness wheels"></video></div>
     </div>
@@ -239,16 +253,25 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
     <div class="feature reveal">
       <div>
         <h3>Your tabs, in Cover Flow</h3>
-        <p>In Safari, Chrome or Edge, the middle of the pad shows the front window's tabs. Swipe through them and feel each one pass, then tap or click to switch.</p>
-        <ul><li>Shows page previews of tabs you've visited</li><li>Previews stay in memory and are never saved</li><li>Works the same in Safari, Chrome and Edge</li></ul>
+        <p>In Safari, Chrome, Edge or Brave, the middle of the pad shows the front window's tabs. Swipe through them and feel each one pass, flick to coast through several, then tap or click to switch.</p>
+        <ul><li>Page previews of tabs you've visited, site icons for the rest</li><li>New, closed and reopened tabs show up right away</li><li>Previews and icons stay in memory and are never saved</li></ul>
       </div>
       <div class="media"><video src="media/tabs.mp4" poster="media/tabs-poster.png" muted loop playsinline preload="metadata" aria-label="Swiping through browser tabs and selecting one"></video></div>
     </div>
 
     <div class="feature reveal">
       <div>
+        <h3>What's playing, right on the pad</h3>
+        <p>In Music and Spotify the middle shows the artwork, title and a live progress bar. Swipe sideways to scrub through the song, feeling a tick every five seconds, and tap to play or pause.</p>
+        <ul><li>Lift to jump to the new spot</li><li>Works with whichever player is in front</li></ul>
+      </div>
+      <div class="media"><video src="media/nowplaying.mp4" poster="media/nowplaying-poster.png" muted loop playsinline preload="metadata" aria-label="Scrubbing through a song and pausing it"></video></div>
+    </div>
+
+    <div class="feature reveal">
+      <div>
         <h3>Buttons that fit the app</h3>
-        <p>The top row changes with the app in front: playback in Music and Spotify, navigation in browsers, Mission Control everywhere else.</p>
+        <p>The top row changes with the app in front: playback in Music and Spotify, navigation in browsers, meeting controls in Zoom, and so on. Tap a button, or slide onto one and click.</p>
         <ul><li>Each press gives a firm click and a ripple</li><li>Shortcuts like Right ⌘+C still work as normal</li></ul>
       </div>
       <div class="media"><video src="media/buttons.mp4" poster="media/buttons-poster.png" muted loop playsinline preload="metadata" aria-label="Pressing Play, Next and Previous"></video></div>
@@ -262,13 +285,22 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
       <div class="media"><video src="media/apps.mp4" poster="media/apps-poster.png" muted loop playsinline preload="metadata" aria-label="The pad changing between Everywhere, Edge, Music and Spotify"></video></div>
     </div>
 
+    <div class="feature reveal">
+      <div>
+        <h3>Make it yours</h3>
+        <p>Pick the trigger key, from Right ⌘ to fn or any combination. Change any app's buttons, add a pad for any app, and save layouts as a file to take to another Mac.</p>
+        <ul><li>Keyboard shortcuts, typed text, links, apps, files and Shortcuts</li><li>Haptics Off, Light, Medium or Strong</li><li>Launch at login and automatic updates</li></ul>
+      </div>
+      <div class="media"><img src="media/settings.png" alt="Tracky settings: trigger key, haptics, startup and updates" loading="lazy" style="width:100%;display:block"></div>
+    </div>
+
     <div class="grid">
-      <div class="tile reveal"><div class="ic">🖱️</div><h4>Cursor stays put</h4><p>One-finger movement and clicks go to the pad, not the app under the pointer.</p></div>
+      <div class="tile reveal"><div class="ic">🖱️</div><h4>Cursor stays put</h4><p>One-finger movement goes to the pad. A still tap in the drawing area is still a normal click.</p></div>
       <div class="tile reveal"><div class="ic">✌️</div><h4>Gestures still work</h4><p>Two or more fingers go straight to macOS: scroll, pinch, swipe between desktops.</p></div>
-      <div class="tile reveal"><div class="ic">⌨️</div><h4>Shortcuts win</h4><p>Press another key with Right ⌘ and the pad steps aside for the shortcut.</p></div>
-      <div class="tile reveal"><div class="ic">💫</div><h4>Touch light</h4><p>A soft glow follows your finger and every tap sends out a ripple.</p></div>
-      <div class="tile reveal"><div class="ic">🔁</div><h4>Updates keep permissions</h4><p>Every release has the same signature, so macOS never asks again after an update.</p></div>
-      <div class="tile reveal"><div class="ic">🔒</div><h4>Private</h4><p>No account, no analytics, no network. Nothing is written to disk.</p></div>
+      <div class="tile reveal"><div class="ic">⌨️</div><h4>Shortcuts win</h4><p>Press another key with the trigger and the pad steps aside for the shortcut.</p></div>
+      <div class="tile reveal"><div class="ic">💫</div><h4>Touch light</h4><p>A soft glow follows your finger, every tap sends out a ripple, and the first few times, labels show what each part does.</p></div>
+      <div class="tile reveal"><div class="ic">🔁</div><h4>Updates keep permissions</h4><p>Tracky checks for updates and installs them in place. Every release has the same signature, so macOS doesn't ask again.</p></div>
+      <div class="tile reveal"><div class="ic">🔒</div><h4>Private</h4><p>No account and no analytics. It only goes online to check for updates and fetch site icons. Previews are never saved.</p></div>
     </div>
   </section>
 
@@ -279,20 +311,30 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
       <table>
         <thead><tr><th>App in front</th><th>Top row</th><th>Middle</th></tr></thead>
         <tbody>
-          <tr><td>Safari, Chrome, Edge</td><td>Back · Forward · Reload · New Tab · Close · Reopen</td><td>Tab carousel</td></tr>
-          <tr><td>Music</td><td>Previous · Play/Pause · Next · Favorite · Shuffle</td><td>Drawing area</td></tr>
-          <tr><td>Spotify</td><td>Previous · Play/Pause · Next · Like · Shuffle · Repeat</td><td>Drawing area</td></tr>
+          <tr><td>Safari, Chrome, Edge, Brave</td><td>Back · Forward · Reload · New Tab · Close · Reopen</td><td>Tab carousel</td></tr>
+          <tr><td>Music</td><td>Previous · Play/Pause · Next · Favorite · Shuffle</td><td>Now playing</td></tr>
+          <tr><td>Spotify</td><td>Previous · Play/Pause · Next · Like · Shuffle · Repeat</td><td>Now playing</td></tr>
+          <tr><td>Zoom</td><td>Mute · Video · Share · Chat · Leave</td><td>Drawing area</td></tr>
+          <tr><td>Teams</td><td>Mute · Video · Raise Hand · Leave</td><td>Drawing area</td></tr>
+          <tr><td>Slack</td><td>Back · Forward · Jump · Unreads · Threads · Mentions</td><td>Drawing area</td></tr>
+          <tr><td>VS Code</td><td>Commands · Open File · Terminal · Sidebar · Back · Forward</td><td>Drawing area</td></tr>
+          <tr><td>Xcode</td><td>Run · Stop · Build · Test · Clean · Open Quickly</td><td>Drawing area</td></tr>
+          <tr><td>Terminal</td><td>New Tab · Previous · Next · Clear · Interrupt · Close</td><td>Drawing area</td></tr>
+          <tr><td>Finder</td><td>Back · Forward · Up · New Folder · Quick Look · Info</td><td>Drawing area</td></tr>
+          <tr><td>Preview</td><td>Previous · Next · Zoom In · Zoom Out · Actual Size · Rotate</td><td>Drawing area</td></tr>
           <tr><td>Any other app</td><td>Previous · Play/Pause · Next · Mission Control · Show Desktop</td><td>Drawing area</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="sub reveal">The edges are always brightness and volume. Recognizing shapes in the drawing area is coming next.</p>
+    <p class="sub reveal">The edges are always brightness and volume. You can edit every layout, or add one for any app, in Settings. Recognizing shapes in the drawing area is coming next.</p>
 
     <div class="gallery">
       <figure class="reveal"><img src="media/browser.png" alt="Edge pad with the tab carousel" loading="lazy"><figcaption>Edge: tabs in Cover Flow</figcaption></figure>
       <figure class="reveal"><img src="media/volume.png" alt="Everywhere pad while rolling the volume wheel" loading="lazy"><figcaption>Rolling the volume wheel</figcaption></figure>
       <figure class="reveal"><img src="media/music.png" alt="Music pad pressing Play" loading="lazy"><figcaption>Music: pressing Play</figcaption></figure>
-      <figure class="reveal"><img src="media/spotify.png" alt="Spotify pad" loading="lazy"><figcaption>Spotify</figcaption></figure>
+      <figure class="reveal"><img src="media/scrub.png" alt="Music pad while scrubbing through a song" loading="lazy"><figcaption>Music: scrubbing a song</figcaption></figure>
+      <figure class="reveal"><img src="media/zoom.png" alt="Zoom pad with meeting controls" loading="lazy"><figcaption>Zoom: meeting controls</figcaption></figure>
+      <figure class="reveal"><img src="media/vscode.png" alt="VS Code pad" loading="lazy"><figcaption>VS Code</figcaption></figure>
     </div>
   </section>
 
@@ -304,11 +346,11 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
         <h4>Install</h4>
         <p>Paste this in Terminal. It installs Tracky in Applications, or updates it.</p>
         <div class="copy"><code id="cmd">curl -fsSL https://raw.githubusercontent.com/ankitsny/tracky/main/scripts/install.sh | sh</code><button type="button" data-copy="cmd">Copy</button></div>
-        <p style="margin-top:10px">Or download <a href="https://github.com/ankitsny/tracky/releases/latest">Tracky.dmg</a> and drag Tracky to Applications. Then right-click it and choose Open the first time, because it isn't signed with an Apple Developer ID.</p>
+        <p style="margin-top:10px">Or download <a href="https://github.com/ankitsny/tracky/releases/latest">Tracky.dmg</a> and drag Tracky to Applications. Then right-click it and choose Open the first time, because it isn't signed with an Apple Developer ID. After that, Tracky updates itself.</p>
       </div></div>
       <div class="step reveal"><div>
         <h4>Allow trackpad access</h4>
-        <p>In System Settings › Privacy &amp; Security, turn on Tracky under:</p>
+        <p>The Welcome window walks you through it, with a live checkmark for each permission. In System Settings › Privacy &amp; Security, turn on Tracky under:</p>
         <ul><li><b>System &amp; App Protection Override</b> on macOS 27.3 and later</li><li><b>Device Control and Data Access</b> on macOS 27.0 to 27.2</li><li><b>Accessibility</b> on macOS 14 to 26</li></ul>
       </div></div>
       <div class="step reveal"><div>
@@ -317,7 +359,7 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
       </div></div>
       <div class="step reveal"><div>
         <h4>Hold Right ⌘</h4>
-        <p>The pad appears. Roll an edge, press a button, swipe through tabs. Let go and your trackpad is back to normal.</p>
+        <p>Or the key you picked in Settings. The pad appears. Roll an edge, press a button, swipe through tabs. Let go and your trackpad is back to normal.</p>
       </div></div>
     </div>
   </section>
@@ -378,8 +420,8 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
   const layouts = {
     everywhere: {name:'Everywhere', icon:'✨', buttons:[...playback,['▦','Spaces'],['▭','Desktop']], center:'draw'},
     browser: {name:'Edge', icon:'🌐', buttons:[['‹','Back'],['›','Forward'],['↻','Reload'],['+','New Tab'],['×','Close'],['↺','Reopen']], center:'tabs'},
-    music: {name:'Music', icon:'🎵', buttons:[...playback,['☆','Favorite'],['⤨','Shuffle']], center:'draw'},
-    spotify: {name:'Spotify', icon:'🎧', buttons:[...playback,['♡','Like'],['⤨','Shuffle'],['⟳','Repeat']], center:'draw'},
+    music: {name:'Music', icon:'🎵', buttons:[...playback,['☆','Favorite'],['⤨','Shuffle']], center:'np'},
+    spotify: {name:'Spotify', icon:'🎧', buttons:[...playback,['♡','Like'],['⤨','Shuffle'],['⟳','Repeat']], center:'np'},
   };
   const tabs = [['Weekly planning','notes.example.com','#7c6cf0'],['Design review','design.example.org','#e0a23a'],
     ['Recipes · Pasta','recipes.example.net','#e0567a'],['Weather','weather.example.com','#5bc983'],
@@ -438,11 +480,37 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
       });
       const cap = document.createElement('div'); cap.className = 'caption'; center.appendChild(cap);
       layoutTabs();
+    } else if (L.center === 'np') {
+      center.innerHTML = `<div class="np"><div class="art"><b id="np-pp">❚❚</b></div><div class="meta">
+        <strong>Northern Lights</strong><span>The Example Ensemble — Field Recordings</span>
+        <div class="bar"><i id="np-fill"></i><em id="np-knob"></em></div>
+        <div class="times"><span id="np-pos"></span><span id="np-left"></span></div>
+        <small id="np-hint">Swipe sideways to scrub · tap to pause</small></div></div>`;
+      drawTrack();
     } else {
       center.innerHTML = '<div class="draw"><svg aria-hidden="true"><path fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 6px #a98bff)"/></svg><span>✍︎ Draw a shape</span></div>';
     }
     drawWheel('left'); drawWheel('right');
   }
+
+  // Now playing: a fake 3:56 track that keeps playing while the page is open.
+  const track = {duration: 236, pos: 74, playing: true, scrub: null};
+  const fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  function drawTrack() {
+    const fill = document.getElementById('np-fill'); if (!fill) return;
+    const t = track.scrub ?? track.pos, f = t / track.duration * 100;
+    fill.style.width = f + '%';
+    const knob = document.getElementById('np-knob'); knob.style.left = f + '%';
+    center.querySelector('.np').classList.toggle('scrubbing', track.scrub !== null);
+    document.getElementById('np-pos').textContent = fmt(t);
+    document.getElementById('np-left').textContent = '-' + fmt(track.duration - t);
+    document.getElementById('np-pp').textContent = track.playing ? '❚❚' : '▶';
+    document.getElementById('np-hint').textContent = track.scrub !== null ? 'Lift to jump here'
+      : `Swipe sideways to scrub · tap to ${track.playing ? 'pause' : 'play'}`;
+  }
+  setInterval(() => {
+    if (track.playing && track.scrub === null) { track.pos = (track.pos + 0.5) % track.duration; drawTrack(); }
+  }, 500);
 
   function layoutTabs() {
     const cards = center.querySelectorAll('.tab');
@@ -499,6 +567,11 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
         const f = Math.max(0, Math.min(tabs.length - 1, drag.start - (e.clientX - drag.x0) / 60));
         if (Math.round(f) !== Math.round(focus)) vibrate(4);
         focus = f; layoutTabs();
+      } else if (layouts[current].center === 'np') {
+        if (drag.moved < 8) return;
+        const t = Math.max(0, Math.min(track.duration, track.pos + (e.clientX - drag.x0) / center.clientWidth * 120));
+        if (track.scrub !== null && Math.floor(t / 5) !== Math.floor(track.scrub / 5)) vibrate(4);
+        track.scrub = t; drawTrack();
       } else {
         const b = center.getBoundingClientRect();
         drag.path.push(`${e.clientX - b.left},${e.clientY - b.top}`);
@@ -524,6 +597,11 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
         focus = showing = i; ripple(e.clientX, e.clientY); vibrate(12); say(`Switched to “${tabs[i][0]}”`);
       } else focus = Math.round(focus);
       layoutTabs();
+    }
+    if (z.kind === 'center' && layouts[current].center === 'np') {
+      if (track.scrub !== null) { track.pos = track.scrub; track.scrub = null; vibrate(12); say(`Jumped to ${fmt(track.pos)}`); }
+      else if (moved < 8) { track.playing = !track.playing; ripple(e.clientX, e.clientY); vibrate(12); say(track.playing ? 'Playing' : 'Paused'); }
+      drawTrack();
     }
     if (z.kind === 'center' && layouts[current].center === 'draw') {
       const p = center.querySelector('path'); setTimeout(() => p && p.setAttribute('d', ''), 400);

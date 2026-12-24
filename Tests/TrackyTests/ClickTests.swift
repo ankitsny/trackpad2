@@ -11,7 +11,7 @@ final class ClickTests: XCTestCase {
     private func touch(_ x: Float, _ y: Float) -> [Touch] { [Touch(id: 1, x: x, y: y)] }
 
     func testClickAfterSlidingFromMiddleOntoButtonFiresThatButton() {
-        let pad = PadController()
+        let pad = PadController(perform: { _ in })
         pad.preview(layout: layout, levels: [:], zone: nil)
         pad.handle(device: 0, touches: touch(0.5, 0.4))   // down in the middle
         pad.handle(device: 0, touches: touch(0.8, 0.9))   // slide onto the third button
@@ -21,7 +21,7 @@ final class ClickTests: XCTestCase {
     }
 
     func testClickAfterSlidingAlongRowFiresButtonUnderFinger() {
-        let pad = PadController()
+        let pad = PadController(perform: { _ in })
         pad.preview(layout: layout, levels: [:])
         pad.handle(device: 0, touches: touch(0.2, 0.9))   // first button
         pad.handle(device: 0, touches: touch(0.5, 0.9))   // slide to the second
@@ -31,7 +31,7 @@ final class ClickTests: XCTestCase {
     }
 
     func testLiftAfterSlidingToAnotherButtonFiresNothing() {
-        let pad = PadController()
+        let pad = PadController(perform: { _ in })
         pad.preview(layout: layout, levels: [:])
         pad.handle(device: 0, touches: touch(0.2, 0.9))
         pad.handle(device: 0, touches: touch(0.5, 0.9))
@@ -40,7 +40,7 @@ final class ClickTests: XCTestCase {
     }
 
     func testFingerUsedByClickIsIgnoredUntilLifted() {
-        let pad = PadController()
+        let pad = PadController(perform: { _ in })
         pad.preview(layout: layout, levels: [:])
         pad.handle(device: 0, touches: touch(0.5, 0.9))
         pad.click()

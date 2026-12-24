@@ -3,13 +3,14 @@ import AppKit
 /// Watches the trigger key and, while the pad is active, keeps one-finger pointer motion and clicks
 /// away from other apps. Scrolling, pinching and swipes are never touched.
 final class EventInterceptor {
-    /// Device-dependent modifier bit for the right Command key (NX_DEVICERCMDKEYMASK).
-    private static let rightCommandMask: UInt64 = 0x10
+    /// The key, or keys held together, that turn the pad on.
+    var trigger = TriggerKey.rightCommand
 
     /// Called on the main thread when the pad turns on or off.
     var onActiveChange: ((Bool) -> Void)?
-    /// Called on the main thread when the trackpad is physically clicked while the pad is active.
-    var onClick: (() -> Void)?
+    /// Called on the main thread when the trackpad clicks (physically, or by tap to click) while the pad is active.
+    /// Return true when the pad used the click; false lets the Mac's own click through.
+    var onClick: (() -> Bool)?
 
     private(set) var isActive = false
     private var keyHeld = false
@@ -53,7 +54,7 @@ final class EventInterceptor {
             return pass
 
         case .flagsChanged:
-            let held = event.flags.rawValue & Self.rightCommandMask != 0
+            let held = trigger.isHeld(event.flags.rawValue)
             if held != keyHeld {
                 keyHeld = held
                 cancelled = false
@@ -78,8 +79,8 @@ final class EventInterceptor {
 
         case .leftMouseDown, .rightMouseDown:
             guard isActive else { return pass }
+            if type == .leftMouseDown, onClick?() == false { return pass }
             swallowedButtons.insert(type.rawValue)
-            if type == .leftMouseDown { onClick?() }
             return nil
 
         case .leftMouseUp, .rightMouseUp:

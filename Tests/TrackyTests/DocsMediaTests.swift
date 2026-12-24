@@ -28,6 +28,11 @@ final class DocsMediaTests: XCTestCase {
 
     private let levels: [Side: Float] = [.left: 0.62, .right: 0.4]
 
+    private func track(playing: Bool = true, at position: Double = 74) -> NowPlayingState {
+        .playing(Track(title: "Northern Lights", artist: "The Example Ensemble", album: "Field Recordings",
+                       duration: 236, position: position, playing: playing, readAt: Date(), artworkURL: ""))
+    }
+
     @MainActor override func setUpWithError() throws {
         guard let path = ProcessInfo.processInfo.environment["TRACKY_DOCS_MEDIA"] else {
             throw XCTSkip("Set TRACKY_DOCS_MEDIA to an output folder to render docs media.")
@@ -65,13 +70,59 @@ final class DocsMediaTests: XCTestCase {
             ("browser", { self.controller.preview(layout: Layouts.edge, levels: self.levels,
                                                    tabs: .loaded(tabs: self.tabs, active: 3), focus: 3) }),
             ("music", { self.controller.preview(layout: Layouts.music, levels: self.levels, zone: .button(1),
-                                                 touch: CGPoint(x: 0.36, y: 0.88)) }),
-            ("spotify", { self.controller.preview(layout: Layouts.spotify, levels: self.levels) }),
+                                                 touch: CGPoint(x: 0.36, y: 0.88), nowPlaying: self.track()) }),
+            ("spotify", { self.controller.preview(layout: Layouts.spotify, levels: self.levels, nowPlaying: self.track()) }),
+            ("scrub", { self.controller.preview(layout: Layouts.music, levels: self.levels, zone: .center,
+                                                 touch: CGPoint(x: 0.6, y: 0.4), nowPlaying: self.track())
+                                 self.controller.previewScrub(128) }),
+            ("hints", { self.controller.preview(layout: Layouts.everywhere, levels: self.levels, hints: true) }),
+            ("zoom", { self.controller.preview(layout: Layouts.zoom, levels: self.levels) }),
+            ("vscode", { self.controller.preview(layout: Layouts.vsCode, levels: self.levels) }),
         ]
         for (name, setup) in shots {
             setup()
             settle(0.9)
             try capture().write(to: output.appendingPathComponent("\(name).png"))
+        }
+    }
+
+    /// The settings window, with the Layouts pane's sample data (built-in layouts, not the user's).
+    @MainActor func testSettingsScreenshot() throws {
+        let defaults = UserDefaults(suiteName: "tracky-docs-\(UUID())")!
+        let settings = AppSettings(defaults: defaults)
+        let panes: [(String, AnyView)] = [
+            ("settings", AnyView(SettingsView(settings: settings, store: LayoutStore(fileURL: nil, defaults: defaults), updater: Updater()))),
+            ("onboarding", AnyView(OnboardingView(settings: settings, onDone: {}))),
+        ]
+        for (name, view) in panes {
+            let w = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 720, height: 560),
+                             styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            w.isReleasedWhenClosed = false
+            w.title = name == "settings" ? "Tracky Settings" : "Welcome to Tracky"
+            w.contentView = NSHostingView(rootView: view)
+            if name == "onboarding" { w.setContentSize(w.contentView!.fittingSize) }
+            w.level = .floating
+            w.orderFrontRegardless()
+            settle(1.2)
+            let image = try XCTUnwrap(CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(w.windowNumber),
+                                                              [.bestResolution]))
+            try XCTUnwrap(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+                .write(to: output.appendingPathComponent("\(name).png"))
+            w.close()
+        }
+    }
+
+    /// Scrubbing through a track, then tapping to pause.
+    @MainActor func testVideoNowPlaying() throws {
+        try record("nowplaying", seconds: 5) { t in
+            let dragging = t > 0.6 && t < 3.2
+            let progress = max(0, min(1, (t - 0.6) / 2.6))
+            let x = 0.35 + 0.35 * progress
+            self.controller.preview(layout: Layouts.music, levels: self.levels,
+                                    zone: dragging ? .center : nil,
+                                    touch: dragging ? CGPoint(x: x, y: 0.4) : nil,
+                                    nowPlaying: self.track(playing: t < 4, at: t < 3.2 ? 74 : 74 + 0.35 * 120))
+            if dragging { self.controller.previewScrub(74 + Double(x - 0.35) * 120) } else { self.controller.previewScrub(nil) }
         }
     }
 

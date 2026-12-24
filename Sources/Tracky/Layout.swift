@@ -1,9 +1,22 @@
 import Foundation
 
-struct PadButton: Equatable {
-    let title: String
-    let symbol: String
-    let action: Action
+struct PadButton: Equatable, Codable, Identifiable {
+    var id = UUID()
+    var title: String
+    var symbol: String
+    var action: Action
+
+    init(title: String, symbol: String, action: Action) {
+        self.title = title
+        self.symbol = symbol
+        self.action = action
+    }
+
+    // The id only lives in memory, for lists in the settings window; equal buttons compare equal.
+    private enum CodingKeys: String, CodingKey { case title, symbol, action }
+    static func == (a: PadButton, b: PadButton) -> Bool {
+        a.title == b.title && a.symbol == b.symbol && a.action == b.action
+    }
 }
 
 /// The two edges are always system levels: brightness on the left, volume on the right.
@@ -14,21 +27,26 @@ enum Side: CaseIterable {
 }
 
 /// What the middle of the pad does.
-enum Center: Equatable {
-    /// Free drawing, for shapes.
+enum Center: Hashable, Codable {
+    /// Free drawing, for shapes. A still tap there is a normal click.
     case draw
     /// The front browser window's tabs, shown as a carousel.
     case tabs(Browser)
+    /// The current track: tap to play or pause, swipe sideways to scrub.
+    case nowPlaying(Player)
 }
 
 /// Which buttons sit along the top and what the middle does.
-struct Layout: Equatable {
+struct Layout: Equatable, Codable, Identifiable {
     var name: String
     /// App this layout belongs to; nil for the layout used everywhere else.
     var bundleID: String?
     /// One to eight buttons along the top.
     var buttons: [PadButton]
     var center: Center = .draw
+
+    /// The layout used for apps without their own has no bundle ID.
+    var id: String { bundleID ?? "" }
 }
 
 enum Zone: Equatable {

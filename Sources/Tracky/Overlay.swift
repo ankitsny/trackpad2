@@ -55,7 +55,7 @@ struct PadView: View {
     var body: some View {
         VStack(spacing: 12) {
             Spacer(minLength: 0)
-            Header(layout: controller.layout)
+            Header(layout: controller.layout, trigger: controller.triggerName)
             ZStack {
                 PadBackground()
                 TouchGlow(point: controller.touchPoint, tint: glowTint)
@@ -110,11 +110,21 @@ struct PadView: View {
                     case .tabs(let browser):
                         TabCarousel(list: controller.tabs, focus: controller.tabFocus, browser: browser,
                                     active: controller.activeZone == .center,
-                                    snapshots: controller.snapshots, snapshotsVersion: controller.snapshotsVersion)
+                                    snapshots: controller.snapshots, favicons: controller.favicons,
+                                    imagesVersion: controller.imagesVersion)
+                    case .nowPlaying(let player):
+                        NowPlayingView(state: controller.nowPlaying, player: player, scrubTarget: controller.scrubTarget,
+                                       artwork: controller.nowPlayingArtwork, imagesVersion: controller.imagesVersion,
+                                       active: controller.activeZone == .center)
                     }
                 }
                 .frame(width: w - 2 * edge, height: h - rowHeight)
                 .offset(x: edge, y: rowHeight)
+
+                if controller.showHints {
+                    HintLabels(center: controller.layout.center, edge: edge, rowHeight: rowHeight, size: geo.size)
+                        .transition(.opacity)
+                }
             }
         }
     }
@@ -137,6 +147,7 @@ private struct PadBackground: View {
 
 private struct Header: View {
     let layout: Layout
+    let trigger: String
 
     var body: some View {
         HStack(spacing: 8) {
@@ -146,7 +157,7 @@ private struct Header: View {
                 Image(systemName: "sparkles").font(.system(size: 12, weight: .semibold)).foregroundStyle(Style.accent)
             }
             Text(layout.name).font(.system(size: 13, weight: .semibold))
-            Text("Right ⌘")
+            Text(trigger)
                 .font(.system(size: 10.5, weight: .medium))
                 .foregroundStyle(.white.opacity(0.6))
                 .padding(.horizontal, 7).padding(.vertical, 2.5)
@@ -418,8 +429,9 @@ private struct TabCarousel: View {
     let browser: Browser
     let active: Bool
     let snapshots: TabSnapshots
-    /// Not read directly: a new value makes SwiftUI redraw when a preview arrives.
-    let snapshotsVersion: Int
+    let favicons: Favicons
+    /// Not read directly: a new value makes SwiftUI redraw when a preview or icon arrives.
+    let imagesVersion: Int
 
     var body: some View {
         Group {
@@ -452,7 +464,7 @@ private struct TabCarousel: View {
                 ForEach(visibleRange(count: tabs.count), id: \.self) { i in
                     let d = Float(i) - focus
                     let lean = Double(max(-1, min(1, d)))
-                    TabCard(tab: tabs[i], snapshot: snapshots.image(for: tabs[i].url),
+                    TabCard(tab: tabs[i], snapshot: snapshots.image(for: tabs[i].url), favicon: favicons.image(for: tabs[i].host),
                             focused: i == focused, showing: i == showing, highlighted: active && i == focused)
                         .frame(width: cardWidth, height: cardHeight)
                         .reflection(height: cardHeight)
@@ -505,6 +517,8 @@ private struct TabCard: View {
     let tab: BrowserTab
     /// A capture of the page, if this tab has been on screen since Tracky started.
     let snapshot: NSImage?
+    /// The site's icon, shown on cards without a preview.
+    let favicon: NSImage?
     let focused: Bool
     let showing: Bool
     let highlighted: Bool
@@ -525,12 +539,24 @@ private struct TabCard: View {
                 shape.fill(LinearGradient(colors: [Color(hue: hue, saturation: 0.6, brightness: 0.75),
                                                    Color(hue: hue + 0.08, saturation: 0.75, brightness: 0.35)],
                                           startPoint: .topLeading, endPoint: .bottomTrailing))
-                Text(Self.monogram(tab))
-                    .font(.system(size: 50, weight: .heavy, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.9))
-                    .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .offset(y: -12)
+                Group {
+                    if let favicon {
+                        Image(nsImage: favicon)
+                            .resizable()
+                            .interpolation(.high)
+                            .aspectRatio(contentMode: .fit)
+                            .frame(width: 44, height: 44)
+                            .padding(12)
+                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.white.opacity(0.92)))
+                    } else {
+                        Text(Self.monogram(tab))
+                            .font(.system(size: 50, weight: .heavy, design: .rounded))
+                            .foregroundStyle(.white.opacity(0.9))
+                    }
+                }
+                .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .offset(y: -12)
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(tab.title.isEmpty ? tab.host : tab.title)
@@ -577,5 +603,166 @@ private extension View {
                 .offset(y: height + 3)
                 .allowsHitTesting(false)
         }
+    }
+}
+
+// MARK: - Now playing
+
+private struct NowPlayingView: View {
+    let state: NowPlayingState
+    let player: Player
+    let scrubTarget: Double?
+    let artwork: NSImage?
+    let imagesVersion: Int
+    let active: Bool
+
+    var body: some View {
+        Group {
+            switch state {
+            case .playing(let track):
+                TimelineView(.periodic(from: .now, by: 0.5)) { context in
+                    content(track, position: scrubTarget ?? track.position(at: context.date))
+                }
+            case .loading:
+                ProgressView().controlSize(.small).tint(.white)
+            case .nothing:
+                message("music.note", "Nothing playing", "Tap Play, or start something in \(player.appName)")
+            case .needsPermission:
+                message("lock.fill", "Tap to let Tracky see what \(player.appName) is playing", "macOS asks once")
+            case .failed:
+                message("exclamationmark.triangle", "Couldn't reach \(player.appName)", "Is it open?")
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func content(_ track: Track, position: Double) -> some View {
+        HStack(spacing: 18) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(LinearGradient(colors: [Style.accent, Style.volumeTint], startPoint: .topLeading, endPoint: .bottomTrailing))
+                if let artwork {
+                    Image(nsImage: artwork).resizable().interpolation(.high).aspectRatio(contentMode: .fill)
+                } else {
+                    Image(systemName: "music.note").font(.system(size: 34, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
+                }
+                Image(systemName: track.playing ? "pause.fill" : "play.fill")
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundStyle(.white)
+                    .padding(12)
+                    .background(Circle().fill(.black.opacity(0.45)))
+                    .opacity(active ? 1 : 0)
+            }
+            .frame(width: 112, height: 112)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .shadow(color: .black.opacity(0.4), radius: 14, y: 6)
+            .scaleEffect(track.playing ? 1 : 0.92)
+            .animation(Style.spring, value: track.playing)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(track.title).font(.system(size: 16, weight: .semibold)).lineLimit(1)
+                Text([track.artist, track.album].filter { !$0.isEmpty }.joined(separator: " — "))
+                    .font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+                Spacer().frame(height: 10)
+                ProgressBar(fraction: track.duration > 0 ? position / track.duration : 0, scrubbing: scrubTarget != nil)
+                HStack {
+                    Text(Self.time(position))
+                    Spacer()
+                    Text("-" + Self.time(max(0, track.duration - position)))
+                }
+                .font(.system(size: 10, weight: .semibold, design: .rounded).monospacedDigit())
+                .foregroundStyle(scrubTarget != nil ? Style.accent : .white.opacity(0.5))
+                Text(scrubTarget != nil ? "Lift to jump here" : "Swipe to scrub · tap to \(track.playing ? "pause" : "play")")
+                    .font(.system(size: 10, weight: .medium)).foregroundStyle(.white.opacity(0.35))
+                    .padding(.top, 2)
+            }
+            .foregroundStyle(.white)
+        }
+        .padding(.horizontal, 22)
+    }
+
+    private func message(_ symbol: String, _ title: String, _ detail: String) -> some View {
+        VStack(spacing: 6) {
+            Image(systemName: symbol).font(.system(size: 20, weight: .medium))
+            Text(title).font(.system(size: 13, weight: .semibold)).multilineTextAlignment(.center)
+            Text(detail).font(.system(size: 11)).foregroundStyle(.white.opacity(0.5))
+        }
+        .foregroundStyle(.white.opacity(0.85))
+        .padding(.horizontal, 20)
+    }
+
+    static func time(_ seconds: Double) -> String {
+        let s = Int(seconds.rounded(.down))
+        return s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String(format: "%d:%02d", s / 60, s % 60)
+    }
+}
+
+private struct ProgressBar: View {
+    let fraction: Double
+    let scrubbing: Bool
+
+    var body: some View {
+        GeometryReader { geo in
+            let f = CGFloat(max(0, min(1, fraction)))
+            ZStack(alignment: .leading) {
+                Capsule().fill(.white.opacity(0.14))
+                Capsule().fill(scrubbing ? AnyShapeStyle(Style.accent.gradient) : AnyShapeStyle(.white.opacity(0.85)))
+                    .frame(width: max(6, geo.size.width * f))
+                Circle().fill(.white).frame(width: scrubbing ? 14 : 0, height: scrubbing ? 14 : 0)
+                    .shadow(color: Style.accent, radius: 8)
+                    .offset(x: geo.size.width * f - 7)
+            }
+        }
+        .frame(height: scrubbing ? 8 : 5)
+        .animation(Style.spring, value: scrubbing)
+    }
+}
+
+// MARK: - Hints
+
+/// Labels the zones for the first few times the pad opens.
+private struct HintLabels: View {
+    let center: Center
+    let edge: CGFloat
+    let rowHeight: CGFloat
+    let size: CGSize
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            // Low on each edge, clear of the value band in the middle of the wheel.
+            hint("Brightness", "arrow.up.and.down")
+                .position(x: edge + 34, y: size.height - 20)
+            hint("Volume", "arrow.up.and.down")
+                .position(x: size.width - edge - 28, y: size.height - 20)
+            hint(centerHint, centerSymbol)
+                .position(x: size.width / 2, y: rowHeight + 14)
+        }
+        .allowsHitTesting(false)
+    }
+
+    private var centerHint: String {
+        switch center {
+        case .draw: return "Slide an edge · tap a button · a still tap here is a normal click"
+        case .tabs: return "Swipe through tabs · tap or click to open"
+        case .nowPlaying: return "Swipe to scrub · tap to play or pause"
+        }
+    }
+
+    private var centerSymbol: String {
+        switch center {
+        case .draw: return "hand.tap"
+        case .tabs: return "hand.draw"
+        case .nowPlaying: return "waveform"
+        }
+    }
+
+    private func hint(_ text: String, _ symbol: String) -> some View {
+        Label(text, systemImage: symbol)
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 9).padding(.vertical, 4)
+            .background(Capsule().fill(Style.accent.opacity(0.85)))
+            .shadow(color: Style.accent.opacity(0.6), radius: 8)
+            .fixedSize()
     }
 }
