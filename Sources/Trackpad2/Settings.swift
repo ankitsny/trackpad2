@@ -91,7 +91,20 @@ enum HapticStrength: String, Codable, CaseIterable, Identifiable {
 
 /// User preferences, stored in UserDefaults. Main thread only.
 final class AppSettings: ObservableObject {
-    static let shared = AppSettings()
+    static let shared: AppSettings = {
+        importLegacySettings()
+        return AppSettings()
+    }()
+
+    /// Before 0.1.3 the bundle ID was app.tracky.Tracky, so settings lived in that defaults domain.
+    /// Copies them over once, if this domain has none yet.
+    static func importLegacySettings(into defaults: UserDefaults = .standard, from legacyDomain: String = "app.tracky.Tracky") {
+        guard defaults.object(forKey: "legacySettingsImported") == nil else { return }
+        defaults.set(true, forKey: "legacySettingsImported")
+        guard defaults.object(forKey: "onboarded") == nil,
+              let old = UserDefaults.standard.persistentDomain(forName: legacyDomain) else { return }
+        for (key, value) in old { defaults.set(value, forKey: key) }
+    }
     private let defaults: UserDefaults
 
     @Published var trigger: TriggerKey { didSet { save(trigger, "trigger") } }

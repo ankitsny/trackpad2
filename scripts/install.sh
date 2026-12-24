@@ -16,9 +16,10 @@ echo "Downloading the latest Trackpad2…"
 curl -fsSL -o "$TMP/Trackpad2.zip" "https://github.com/$REPO/releases/latest/download/Trackpad2.zip"
 ditto -x -k "$TMP/Trackpad2.zip" "$TMP"
 
-# Quit the running copy before replacing it (this app was called Tracky before 0.1.1; same bundle ID).
+# Quit the running copy before replacing it. Before 0.1.3 the bundle ID was app.tracky.Tracky (and before 0.1.1 the app was called Tracky).
 if pgrep -xq Trackpad2 || pgrep -xq Tracky; then
-    osascript -e 'tell application id "app.tracky.Tracky" to quit' >/dev/null 2>&1 || pkill -x Trackpad2 || pkill -x Tracky || true
+    for id in app.trackpad2.Trackpad2 app.tracky.Tracky; do osascript -e "tell application id \"$id\" to quit" >/dev/null 2>&1 || true; done
+    pkill -x Trackpad2 || pkill -x Tracky || true
     sleep 1
 fi
 

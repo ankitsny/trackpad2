@@ -107,7 +107,7 @@ enum BrowserTabs {
 enum Automation {
     /// errAEEventNotPermitted: the user hasn't allowed (or has refused) Automation for this app.
     static let notPermitted = -1743
-    private static let queue = DispatchQueue(label: "app.tracky.automation-permission")
+    private static let queue = DispatchQueue(label: "app.trackpad2.automation-permission")
 
     /// Shows macOS's "Trackpad2 wants to control …" prompt if it hasn't been answered yet.
     /// Blocks until the user answers, so it runs on its own queue; `completion` runs on the main thread.

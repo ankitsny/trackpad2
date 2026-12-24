@@ -263,3 +263,27 @@ final class ControlPermissionTests: XCTestCase {
         XCTAssertEqual(ControlPermission.name(for: v(28, 0)), "System & App Protection Override")
     }
 }
+
+final class LegacySettingsTests: XCTestCase {
+    func testImportsOldDomainOnceAndNeverOverwrites() {
+        let legacy = "trackpad2.tests.legacy.\(UUID().uuidString)", fresh = "trackpad2.tests.fresh.\(UUID().uuidString)"
+        defer { UserDefaults.standard.removePersistentDomain(forName: legacy); UserDefaults.standard.removePersistentDomain(forName: fresh) }
+        UserDefaults.standard.setPersistentDomain(["onboarded": true, "showHints": false], forName: legacy)
+        let defaults = UserDefaults(suiteName: fresh)!
+        AppSettings.importLegacySettings(into: defaults, from: legacy)
+        XCTAssertEqual(defaults.object(forKey: "onboarded") as? Bool, true)
+        XCTAssertEqual(defaults.object(forKey: "showHints") as? Bool, false)
+        defaults.set(true, forKey: "showHints")
+        AppSettings.importLegacySettings(into: defaults, from: legacy)
+        XCTAssertEqual(defaults.object(forKey: "showHints") as? Bool, true)
+    }
+
+    func testSkipsWhenAlreadySetUp() {
+        let fresh = "trackpad2.tests.fresh.\(UUID().uuidString)"
+        defer { UserDefaults.standard.removePersistentDomain(forName: fresh) }
+        let defaults = UserDefaults(suiteName: fresh)!
+        defaults.set(false, forKey: "onboarded")
+        AppSettings.importLegacySettings(into: defaults, from: "no.such.domain.\(UUID().uuidString)")
+        XCTAssertEqual(defaults.object(forKey: "onboarded") as? Bool, false)
+    }
+}

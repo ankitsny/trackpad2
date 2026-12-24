@@ -3,7 +3,7 @@ import ApplicationServices
 import Combine
 import os
 
-let log = Logger(subsystem: "app.tracky", category: "pad")
+let log = Logger(subsystem: "app.trackpad2", category: "pad")
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let controller = PadController()

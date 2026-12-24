@@ -115,9 +115,11 @@ Every release is signed with the same certificate, so macOS treats each new vers
 
 Trackpad2 checks GitHub once a day and offers new versions in the menu and in Settings. It installs an update only if the download is signed with the same certificate as the running app, then relaunches. You can also run the one-line installer again, or turn off update checks in Settings.
 
+**Coming from 0.1.2 or earlier?** Version 0.1.3 changed the app's ID from `app.tracky.Tracky` to `app.trackpad2.Trackpad2`. Older copies can't update themselves to it. Run the one-line installer once, then allow the permissions again. macOS sees the new ID as a new app. Your settings and layouts carry over.
+
 ## Privacy
 
-Trackpad2 has no account and no analytics. It only goes online to check GitHub for updates and to fetch site icons (`https://<site>/favicon.ico`, public sites only) for tab cards. Touches, page previews and icons stay in memory and are never written to disk. For the website demo, Trackpad2 listens on `127.0.0.1:47821`, reachable only from this Mac. It answers only pages from `https://ankitsny.github.io`. Those pages can play a haptic, and while the demo page has focus they can pause the trigger key so it works the demo. Nothing else. Turn it off in Settings → General → Feel. Settings are stored in `~/Library/Preferences/app.tracky.Tracky.plist` and layouts in `~/Library/Application Support/Trackpad2/layouts.json`.
+Trackpad2 has no account and no analytics. It only goes online to check GitHub for updates and to fetch site icons (`https://<site>/favicon.ico`, public sites only) for tab cards. Touches, page previews and icons stay in memory and are never written to disk. For the website demo, Trackpad2 listens on `127.0.0.1:47821`, reachable only from this Mac. It answers only pages from `https://ankitsny.github.io`. Those pages can play a haptic, and while the demo page has focus they can pause the trigger key so it works the demo. Nothing else. Turn it off in Settings → General → Feel. Settings are stored in `~/Library/Preferences/app.trackpad2.Trackpad2.plist` and layouts in `~/Library/Application Support/Trackpad2/layouts.json`.
 
 ## Build from source
 

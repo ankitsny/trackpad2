@@ -22,7 +22,7 @@ enum ExternalDisplays {
     private static let hostAddress: UInt32 = 0x51
     private static let brightnessCode: UInt8 = 0x10
 
-    private static let queue = DispatchQueue(label: "app.tracky.ddc")
+    private static let queue = DispatchQueue(label: "app.trackpad2.ddc")
     private static var services: [CFTypeRef]?
     /// (current, maximum) per service, as last read or written.
     private static var levels: [Int: (Int, Int)] = [:]

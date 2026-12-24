@@ -276,7 +276,7 @@ enum SyntheticEvents {
 
 /// Runs AppleScript on one background queue, compiling each script once.
 enum ScriptRunner {
-    private static let queue = DispatchQueue(label: "app.tracky.applescript")
+    private static let queue = DispatchQueue(label: "app.trackpad2.applescript")
     private static var compiled: [String: NSAppleScript] = [:]
 
     /// Runs `source`; `completion` gets the result, or the AppleScript error number, on the main thread.
