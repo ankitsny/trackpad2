@@ -68,7 +68,7 @@ Trackpad2 is signed with its own certificate rather than an Apple Developer ID, 
 1. Right-click **Trackpad2** in Applications and choose **Open**, then click **Open** again.
    On macOS 15 and later, if there's no Open button: open **System Settings › Privacy & Security**, scroll down, and click **Open Anyway** next to Trackpad2.
    The one-line installer skips this step, because files downloaded with `curl` aren't quarantined.
-2. The **Welcome** window lists each permission with a live checkmark and a button that opens the right settings page. The one permission Trackpad2 needs lets it see the trigger key and the pointer in every app, and press buttons for you. Where it lives depends on your macOS version; see [Permissions](#permissions) below.
+2. **Give Trackpad2 control of your Mac.** On macOS 27 this is the tricky step, so read [Control permission on macOS 27](#control-permission-on-macos-27) first. The **Welcome** window lists each permission with a live checkmark and a button that opens the right settings page. The one permission Trackpad2 needs lets it see the trigger key and the pointer in every app, and press buttons for you. Where it lives depends on your macOS version; see [Permissions](#permissions) below.
 3. Optional, for tabs and now playing:
    - Automation lets Trackpad2 read and switch tabs and show the current song. You can't switch it on in System Settings, because macOS only lists an app there after it has asked. Click **Allow…** next to each app in the Welcome window, or open the pad in that app, then click **OK** when macOS asks "Trackpad2 wants to control …". If you click Don't Allow, the app then appears under **Privacy & Security › Automation**, where you can turn it back on.
    - Turn on **Screen Recording** for Trackpad2 to see page previews on the tab cards. Without it, each card shows the site's icon. Previews stay in memory and are never saved.
@@ -76,6 +76,9 @@ Trackpad2 is signed with its own certificate rather than an Apple Developer ID, 
 A pointing-hand icon appears in the menu bar, with Settings, Launch at Login, Check for Updates and Quit. You can reopen the Welcome window from there.
 
 ### Permissions
+
+> [!IMPORTANT]
+> **On macOS 27, Trackpad2 doesn't appear in the permission list by itself.** Open **System Settings › Privacy & Security › System & App Protection Override**, click **+** and add Trackpad2. Then choose **Override System Protections** and click **OK** on every row. The full walkthrough with screenshots is [below](#control-permission-on-macos-27).
 
 Trackpad2 asks for up to three kinds of permission. Only the first is required.
 
@@ -89,7 +92,7 @@ How each one is granted, by macOS version. (There is no macOS 16 to 25: Apple we
 
 | macOS | Control | Screen Recording | Automation |
 |---|---|---|---|
-| **27.3 and later** | Privacy & Security › **System & App Protection Override**, for all apps (steps below). Needs Trackpad2 0.1.2 or later. | macOS asks "Trackpad2 is requesting to bypass the system private window picker…". Click **Allow**. | macOS asks "Trackpad2 wants to control …" the first time, per app. Click **OK**. |
+| **27.3 and later** | Privacy & Security › **System & App Protection Override**, for all apps (steps below). Needs Trackpad2 0.1.3 or later. | macOS asks "Trackpad2 is requesting to bypass the system private window picker…". Click **Allow**. | macOS asks "Trackpad2 wants to control …" the first time, per app. Click **OK**. |
 | **27.0 to 27.2** | Privacy & Security › **Device Control and Data Access**. Turn on Trackpad2. | Same as 27.3 | Same as 27.3 |
 | **26** (Tahoe) | Privacy & Security › **Accessibility**. Click **Open System Settings** when asked, turn on Trackpad2. | Same prompt, or turn on Trackpad2 under **Screen & System Audio Recording** | Same as 27.3 |
 | **15** (Sequoia) | Same as 26 | Same as 26. macOS may ask you to confirm again from time to time, which is Apple's rule for every app that records the screen. | Same as 27.3 |
@@ -97,17 +100,46 @@ How each one is granted, by macOS version. (There is no macOS 16 to 25: Apple we
 
 Every permission shows up in the Welcome window with a live checkmark and a button that opens the right page. You can reopen it from the menu bar icon at any time.
 
-**On macOS 27.3 and later**, macOS lets you allow an app for only some apps. Trackpad2 needs all of them, because the trigger key has to work whatever app is in front.
+### Control permission on macOS 27
 
-1. When macOS asks, or from **Privacy & Security › System & App Protection Override**, choose **Override System Protections**. Don't choose **Choose Apps**: Trackpad2 would then see Right ⌘ only in the apps you pick, and the pad wouldn't open anywhere else.
-2. The next window lists four things an app with this access could do: view hidden photos, view browsing history, control your Mac, and read and monitor everything. Click **OK** on every row until each shows **Undo**. The **Allow System & App Protection Override** button stays grey until you do.
-3. Click **Allow System & App Protection Override** and enter your password.
+macOS 27.3 asks for this permission in five steps, and most of them are easy to get wrong. Trackpad2 needs control of **all apps**, because Right ⌘ has to work whichever app is in front.
 
-Apple shows these warnings for every app that asks for this access, and apps can't change or skip them. Trackpad2 doesn't read your photos, browsing history or what you type. It uses the access to notice the trigger key, keep the pointer still while the pad is open, and press the buttons on the pad.
+**1. Open the right page and click +.** Go to **System Settings › Privacy & Security › System & App Protection Override**. Trackpad2 usually isn't listed yet, even after it has asked, so click **+** at the bottom of the list. Pick Trackpad2 under **Recently Requested**, or choose **Choose App…** and select `/Applications/Trackpad2.app`.
 
-On macOS 27, the separate **Accessibility** list in Privacy & Security is only for apps Apple designates as accessibility tools, such as screen readers. Trackpad2 never appears there, so there's nothing to turn on in that list.
+<img src="docs/media/permissions/27-1-override-list.png" width="520" alt="System & App Protection Override with Trackpad2 in the list and the + button highlighted">
 
-If Trackpad2 is allowed for only some apps, it waits and its menu says it needs System & App Protection Override. Open that page, select Trackpad2, and switch on **Control Your Entire Mac and All Apps**.
+**2. Choose Override System Protections, not Choose Apps.** macOS highlights **Choose Apps** in blue, but that limits Trackpad2 to the apps you pick. The pad then won't open in any other app.
+
+<img src="docs/media/permissions/27-2-override-or-choose.png" width="520" alt="Choose Apps for Trackpad2 to Control dialog, with Override System Protections highlighted">
+
+**3. Click OK on every row.** The next window lists four things an app with this access could do. Click **OK** on each until every row shows **Undo**. Until then the **Allow System & App Protection Override** button stays grey and only **Cancel** works, so the dialog can look stuck.
+
+<img src="docs/media/permissions/27-3-review.png" width="520" alt="Review dialog listing four abilities, with the OK buttons and the Allow button highlighted">
+
+**4. Click Allow System & App Protection Override** and enter your password or use Touch ID.
+
+**5. Check the list.** Trackpad2's row should read **Control your entire Mac and all apps**, as in the first screenshot. Within two seconds the menu bar icon's menu says "Hold Right ⌘ to use the pad". No relaunch is needed.
+
+> [!NOTE]
+> Apple shows these warnings for every app that asks for this access, and apps can't change or skip them. Trackpad2 doesn't read your photos, browsing history or what you type. It uses the access only to notice the trigger key, keep the pointer still while the pad is open, and press the buttons on the pad.
+
+**Common problems on macOS 27**
+
+| What you see | What to do |
+|---|---|
+| The **Accessibility** page is empty ("Accessibility apps you install will appear here") | That page is only for screen readers and similar tools. Trackpad2 never appears there. Use **System & App Protection Override**. |
+| Trackpad2 isn't in the System & App Protection Override list | Click **+** and add it (step 1). |
+| The dialog has only **Cancel** | Click **OK** on every row first (step 3). |
+| Trackpad2 is listed but Right ⌘ does nothing | It was probably allowed for only some apps. Click **ⓘ** next to Trackpad2 and switch on **Control Your Entire Mac and All Apps**. |
+| Still nothing after reinstalling or building it yourself | Select Trackpad2, click **−** to remove it, then add it again with **+**. |
+
+<img src="docs/media/permissions/27-accessibility-not-here.png" width="520" alt="The Accessibility page on macOS 27, empty, which is not where Trackpad2 is allowed">
+
+*Not here: on macOS 27 the Accessibility page stays empty for Trackpad2.*
+
+**On macOS 27.0 to 27.2** there's no per-app choice yet. Turn on Trackpad2 under **Privacy & Security › Device Control and Data Access**, adding it with **+** if it isn't listed.
+
+**On macOS 14 to 26**, macOS shows "Trackpad2 would like to control this computer". Click **Open System Settings**, turn on Trackpad2 under **Privacy & Security › Accessibility**, and enter your password. If Trackpad2 isn't listed, add it with **+**.
 
 ### Updates keep your permissions
 

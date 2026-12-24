@@ -184,6 +184,11 @@ td:first-child{font-weight:600;white-space:nowrap}
 .step h4{font-size:17px;margin-bottom:6px}
 .step p,.step li{color:var(--soft);font-size:15px}
 .osperm{margin:8px 0 0 18px;display:grid;gap:8px}
+.permsteps{margin:8px 0 10px 18px;display:grid;gap:4px}
+.permshots{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:10px 0}
+.permshots figure{margin:0;cursor:zoom-in}.permshots img{width:100%;height:260px;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#fff}
+.permshots figcaption{font-size:12.5px;color:var(--soft);margin-top:4px}
+@media (max-width:640px){.permshots{grid-template-columns:1fr}.permshots img{height:auto}}
 .step .note{margin-top:10px;font-size:13.5px;opacity:.8}
 .step ul{margin-top:8px;padding-left:18px}
 .copy{display:flex;align-items:center;gap:10px;margin-top:12px;padding:12px 14px;border-radius:14px;background:#000;border:1px solid var(--line)}
@@ -254,7 +259,7 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
         <button data-layout="music" aria-pressed="false">Music</button>
         <button data-layout="spotify" aria-pressed="false">Spotify</button>
       </div>
-      <p class="hint" id="hint">Hold <b>Right ⌘</b> and use your mouse or trackpad as the finger: move over an edge to roll it, click a button, or pick Browser and move sideways through the tabs. <button type="button" class="hapt" id="hapt" aria-pressed="true">🔊 Haptic sound on</button><button type="button" class="hapt" id="tapt" aria-pressed="false" title="Needs Trackpad2 0.1.2 or later running on this Mac">📳 Feel it on my trackpad</button></p>
+      <p class="hint" id="hint">Hold <b>Right ⌘</b> and use your mouse or trackpad as the finger: move over an edge to roll it, click a button, or pick Browser and move sideways through the tabs. <button type="button" class="hapt" id="hapt" aria-pressed="true">🔊 Haptic sound on</button><button type="button" class="hapt" id="tapt" aria-pressed="false" title="Needs Trackpad2 0.1.3 or later running on this Mac">📳 Feel it on my trackpad</button></p>
     </div>
   </div>
 </header>
@@ -378,7 +383,19 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
         <ul class="osperm">
           <li><b>Control (required):</b> notices the trigger key, keeps the pointer still and presses the pad's buttons.
             <ul>
-              <li><b>macOS 27.3 and later:</b> Privacy &amp; Security › <b>System &amp; App Protection Override</b>. Choose <b>Override System Protections</b>, not Choose Apps. Click <b>OK</b> on all four rows, then <b>Allow System &amp; App Protection Override</b>. Needs Trackpad2 0.1.2 or later.</li>
+              <li><b>macOS 27.3 and later:</b> Trackpad2 doesn't appear in the list by itself.
+                <ol class="permsteps">
+                  <li>Open Privacy &amp; Security › <b>System &amp; App Protection Override</b> and click <b>+</b>. Pick Trackpad2 under Recently Requested, or Choose App… › Trackpad2.</li>
+                  <li>Choose <b>Override System Protections</b>, not the blue Choose Apps. Choose Apps limits Trackpad2 to the apps you pick, and Right ⌘ won't work anywhere else.</li>
+                  <li>Click <b>OK</b> on all four rows until each shows Undo. Until then only Cancel works.</li>
+                  <li>Click <b>Allow System &amp; App Protection Override</b> and enter your password. Trackpad2's row then reads "Control your entire Mac and all apps".</li>
+                </ol>
+                <div class="permshots">
+                  <figure><img src="media/permissions/27-1-override-list.png" alt="System &amp; App Protection Override list with Trackpad2 and the + button highlighted" loading="lazy"><figcaption>1 · Click +, add Trackpad2</figcaption></figure>
+                  <figure><img src="media/permissions/27-2-override-or-choose.png" alt="Dialog with Override System Protections highlighted" loading="lazy"><figcaption>2 · Override System Protections</figcaption></figure>
+                  <figure><img src="media/permissions/27-3-review.png" alt="Review dialog with OK buttons and Allow highlighted" loading="lazy"><figcaption>3 · OK on every row, then Allow</figcaption></figure>
+                </div>
+                Needs Trackpad2 0.1.3 or later. If Right ⌘ still does nothing, click ⓘ next to Trackpad2 and switch on Control Your Entire Mac and All Apps.</li>
               <li><b>macOS 27.0 to 27.2:</b> Privacy &amp; Security › <b>Device Control and Data Access</b>. Turn on Trackpad2.</li>
               <li><b>macOS 26, 15 and 14:</b> Privacy &amp; Security › <b>Accessibility</b>. Click Open System Settings when asked, then turn on Trackpad2.</li>
             </ul></li>
@@ -433,7 +450,7 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
 
   // Screenshot zoom
   const zoom = document.getElementById('zoom');
-  document.querySelectorAll('.gallery figure').forEach(f => f.addEventListener('click', () => {
+  document.querySelectorAll('.gallery figure, .permshots figure').forEach(f => f.addEventListener('click', () => {
     const img = f.querySelector('img');
     zoom.querySelector('img').src = img.src; zoom.querySelector('img').alt = img.alt;
     zoom.showModal();
@@ -503,7 +520,7 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
       setBridge(true); localStorage.setItem('trackpadHaptics', '1');
       if (!quiet) { say(`Connected to Trackpad2 ${j.version}`); post('haptic?kind=fire'); }
     } catch (_) {
-      if (!quiet) say('Open Trackpad2 0.1.2 or later on this Mac, then try again');
+      if (!quiet) say('Open Trackpad2 0.1.3 or later on this Mac, then try again');
     }
   }
   tapt.addEventListener('click', () => {
