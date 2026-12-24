@@ -28,13 +28,13 @@ final class TriggerKeyTests: XCTestCase {
     func testEmptyTriggerNeverFiresAndIsNotLoaded() {
         let empty = TriggerKey(modifiers: [:], fn: false)
         XCTAssertFalse(empty.isHeld(.max))
-        let defaults = UserDefaults(suiteName: "tracky-test-\(UUID())")!
+        let defaults = scratchDefaults()
         defaults.set(try! JSONEncoder().encode(empty), forKey: "trigger")
         XCTAssertEqual(AppSettings(defaults: defaults).trigger, .rightCommand)
     }
 
     func testSettingsPersist() {
-        let defaults = UserDefaults(suiteName: "tracky-test-\(UUID())")!
+        let defaults = scratchDefaults()
         let a = AppSettings(defaults: defaults)
         a.trigger = TriggerKey(modifiers: [.shift: .right], fn: false)
         a.haptics = .light
@@ -44,7 +44,7 @@ final class TriggerKeyTests: XCTestCase {
     }
 
     func testHintsTurnThemselvesOff() {
-        let s = AppSettings(defaults: UserDefaults(suiteName: "tracky-test-\(UUID())")!)
+        let s = AppSettings(defaults: scratchDefaults())
         for _ in 0..<6 { XCTAssertTrue(s.showHints); s.padOpened() }
         XCTAssertFalse(s.showHints)
     }
@@ -64,7 +64,7 @@ final class LayoutStoreTests: XCTestCase {
     func testRoundTripsThroughFile() throws {
         let url = tempFile()
         defer { try? FileManager.default.removeItem(at: url) }
-        let defaults = UserDefaults(suiteName: "tracky-test-\(UUID())")!
+        let defaults = scratchDefaults()
         let store = LayoutStore(fileURL: url, defaults: defaults)
         store.layouts[0].buttons.append(PadButton(title: "Type", symbol: "keyboard", action: .typeText("hi")))
         store.layouts.append(Layouts.new(forApp: "com.example.app", name: "Example"))
@@ -265,16 +265,8 @@ final class ControlPermissionTests: XCTestCase {
 }
 
 final class LegacySettingsTests: XCTestCase {
-    /// removePersistentDomain empties a domain but leaves its file behind, so delete that too.
-    private static func removeDomain(_ name: String) {
-        UserDefaults.standard.removePersistentDomain(forName: name)
-        let file = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Preferences/\(name).plist")
-        try? FileManager.default.removeItem(at: file)
-    }
-
     func testImportsOldDomainOnceAndNeverOverwrites() {
-        let legacy = "trackpad2.tests.legacy.\(UUID().uuidString)", fresh = "trackpad2.tests.fresh.\(UUID().uuidString)"
-        defer { [legacy, fresh].forEach(Self.removeDomain) }
+        let legacy = scratchDomain("trackpad2.tests.legacy"), fresh = scratchDomain()
         UserDefaults.standard.setPersistentDomain(["onboarded": true, "showHints": false], forName: legacy)
         let defaults = UserDefaults(suiteName: fresh)!
         AppSettings.importLegacySettings(into: defaults, from: legacy)
@@ -286,8 +278,7 @@ final class LegacySettingsTests: XCTestCase {
     }
 
     func testSkipsWhenAlreadySetUp() {
-        let fresh = "trackpad2.tests.fresh.\(UUID().uuidString)"
-        defer { Self.removeDomain(fresh) }
+        let fresh = scratchDomain()
         let defaults = UserDefaults(suiteName: fresh)!
         defaults.set(false, forKey: "onboarded")
         AppSettings.importLegacySettings(into: defaults, from: "no.such.domain.\(UUID().uuidString)")

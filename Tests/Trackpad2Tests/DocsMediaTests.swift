@@ -91,7 +91,7 @@ final class DocsMediaTests: XCTestCase {
         // Tests run outside the app bundle, so give the Welcome window the real icon.
         let icon = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Resources/Trackpad2.icns")
         NSApp.applicationIconImage = NSImage(contentsOf: icon)
-        let defaults = UserDefaults(suiteName: "tracky-docs-\(UUID())")!
+        let defaults = scratchDefaults()
         let settings = AppSettings(defaults: defaults)
         let panes: [(String, AnyView)] = [
             ("settings", AnyView(SettingsView(settings: settings, store: LayoutStore(fileURL: nil, defaults: defaults), updater: Updater()))),
