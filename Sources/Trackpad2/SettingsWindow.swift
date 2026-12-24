@@ -540,9 +540,9 @@ private struct AutomationSection: View {
         var id: String { bundleID }
     }
 
-    enum State: Equatable { case allowed, notAsked, refused, notRunning, unknown }
+    enum Access: Equatable { case allowed, notAsked, refused, notRunning, unknown }
 
-    @State private var states: [String: State] = [:]
+    @State private var states: [String: Access] = [:]
     @State private var asking: String?
     private let timer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
@@ -618,7 +618,7 @@ private struct AutomationSection: View {
     private func refresh() {
         let targets = targets
         DispatchQueue.global(qos: .utility).async {
-            var result: [String: State] = [:]
+            var result: [String: Access] = [:]
             for t in targets {
                 switch Automation.determine(bundleID: t.bundleID, ask: false) {
                 case noErr: result[t.bundleID] = .allowed
