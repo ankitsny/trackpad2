@@ -118,7 +118,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if interceptor.isRunning {
             menu.addItem(disabled("Hold \(settings.trigger.display) to use the pad"))
         } else {
-            menu.addItem(disabled("Needs Accessibility permission"))
+            menu.addItem(disabled("Needs \(ControlPermission.name) permission"))
             menu.addItem(item("Open Privacy & Security…", #selector(openPrivacySettings)))
         }
         if case .available(let release) = updater.state {

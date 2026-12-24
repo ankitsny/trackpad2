@@ -502,7 +502,7 @@ struct OnboardingView: View {
                     Text("Hold \(settings.trigger.display) and your trackpad becomes a control pad.").foregroundStyle(.secondary)
                 }
             }
-            PermissionRow(title: "Accessibility", detail: "Needed. Notices the key, keeps the pointer still and presses buttons.",
+            PermissionRow(title: ControlPermission.name, detail: "Needed. Notices the key, keeps the pointer still and presses buttons.",
                           granted: status.accessibility, required: true) {
                 AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue(): true] as CFDictionary)
                 open("Privacy_Accessibility")
@@ -517,7 +517,7 @@ struct OnboardingView: View {
             }
             HStack {
                 Text(status.accessibility ? "You're set. Hold \(settings.trigger.display) to try it."
-                                          : "Turn on Accessibility for Trackpad2, then come back.")
+                                          : "Turn on \(ControlPermission.name) for Trackpad2, then come back.")
                     .font(.callout).foregroundStyle(status.accessibility ? .green : .secondary)
                 Spacer()
                 Button("Done") { onDone() }.keyboardShortcut(.defaultAction)

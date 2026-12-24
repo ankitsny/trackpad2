@@ -252,3 +252,14 @@ final class MiddleClickTests: XCTestCase {
         XCTAssertTrue(pad.click())
     }
 }
+
+final class ControlPermissionTests: XCTestCase {
+    func testPaneNameFollowsMacOSVersion() {
+        let v = { OperatingSystemVersion(majorVersion: $0, minorVersion: $1, patchVersion: 0) }
+        XCTAssertEqual(ControlPermission.name(for: v(15, 4)), "Accessibility")
+        XCTAssertEqual(ControlPermission.name(for: v(26, 1)), "Accessibility")
+        XCTAssertEqual(ControlPermission.name(for: v(27, 2)), "Device Control and Data Access")
+        XCTAssertEqual(ControlPermission.name(for: v(27, 3)), "System & App Protection Override")
+        XCTAssertEqual(ControlPermission.name(for: v(28, 0)), "System & App Protection Override")
+    }
+}

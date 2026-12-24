@@ -248,3 +248,15 @@ struct LayoutFile: Codable {
     let version: Int
     let layouts: [Layout]
 }
+
+/// The permission that lets Trackpad2 see the trigger key and press buttons. Apple renamed its
+/// Privacy & Security pane in macOS 27; the settings link (`Privacy_Accessibility`) stays the same.
+enum ControlPermission {
+    static var name: String { name(for: ProcessInfo.processInfo.operatingSystemVersion) }
+
+    static func name(for v: OperatingSystemVersion) -> String {
+        if v.majorVersion < 27 { return "Accessibility" }
+        if v.majorVersion == 27 && v.minorVersion < 3 { return "Device Control and Data Access" }
+        return "System & App Protection Override"
+    }
+}
